@@ -43,3 +43,19 @@ Before copying: a full Supabase backup was taken and restore-tested (all 13 tabl
 - Every account uses email and password. None uses a phone, Google or single sign-on, and none is banned or deleted.
 - 61 timestamps (created, updated, email confirmed, last sign-in) have digits below a millisecond. They are kept to the millisecond, as with the other tables.
 - **This is not yet a verified copy.** The real copy and its field-by-field check are the next step.
+
+## Baazex Academy: login accounts copied and verified (11 December 2026)
+
+Approved by the user. The practice database in Atlas staging was backed up first (backup checked).
+
+| Supabase table | MongoDB collection | Supabase | MongoDB | Missing | Duplicates | Mismatches | Extras | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| auth.users | authUsers | 16 | 16 | 0 | 0 | 0 | 0 | **PASS** |
+
+- The full check of all 12 tables was run again afterwards, and every table passed.
+- Independent cross-check:
+  - all 16 accounts have a student profile with the same ID and email
+  - no profile is without an account
+  - all 16 password hashes are intact bcrypt hashes, identical to Supabase
+  - all 16 emails are confirmed
+- Supabase was only read.

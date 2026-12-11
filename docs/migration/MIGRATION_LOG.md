@@ -124,3 +124,9 @@ A dated record of every migration step. No credentials or personal data belong h
 - Tests: 75 of 75 pass. Checked by hand on the local app with a local test mailbox: sign-up, confirmation email, sign-in and sign-out all work.
 - **Read-only trial against Baazex Supabase** (`migrate --dry-run --tables auth.users`): 16 of 16 login accounts can be moved, 0 refused, nothing written. 61 timestamps have sub-millisecond digits (same decision as before).
 - Nothing pushed to GitHub, Vercel unchanged, nothing in Supabase changed.
+
+## 2026-12-11: Baazex login accounts copied into the Atlas practice database
+
+- `db:setup` added the 4 login collections to `baazex`. A backup of `baazex` was taken and checked first.
+- `migrate --tables auth.users`: 16 read, 16 copied, 0 failed. `verify`: all 12 tables PASS. Details in `DATA_VERIFICATION_REPORT.md`.
+- Supabase only read. Live website unchanged.
