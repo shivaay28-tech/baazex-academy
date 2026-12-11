@@ -188,6 +188,8 @@ describe('copy back (MongoDB → Supabase) for rollback', { skip: !(pgUri && mon
       email: 'newbie@example.test', encrypted_password: NEWBIE_HASH, aud: 'authenticated', role: 'authenticated',
       raw_app_meta_data: { provider: 'email', providers: ['email'] }, raw_user_meta_data: { full_name: 'New Bie' },
     })
+    const tokens = await one(`select confirmation_token, recovery_token, email_change_token_new, email_change from auth.users where id = $1`, [NEWBIE])
+    assert.deepEqual(tokens, { confirmation_token: '', recovery_token: '', email_change_token_new: '', email_change: '' }, 'blank, not empty: Supabase login cannot read empty ones')
     const identity = await one(`select provider, provider_id, identity_data->>'email' as email from auth.identities where user_id = $1`, [NEWBIE])
     assert.deepEqual(identity, { provider: 'email', provider_id: NEWBIE, email: 'newbie@example.test' })
     assert.equal((await one(`select encrypted_password from auth.users where id = $1`, [JOSE])).encrypted_password, NEWBIE_HASH, 'changed password copied back')

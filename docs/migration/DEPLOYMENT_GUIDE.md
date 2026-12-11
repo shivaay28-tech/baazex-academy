@@ -28,7 +28,8 @@ All of these must be ticked before the first academy is switched.
 - [x] MongoDB login built and tested locally (sign-up, email confirmation, sign-in, sign-out, forgot/reset/change password, admin-created students).
 - [ ] **Email provider** chosen, sending domain verified, and a test email received (see `MONGODB_SETUP.md`, login variables).
 - [ ] Students told in the announcement: **sign in once more after the window, with the same password.**
-- [ ] Copy back of login accounts rehearsed against a staging Supabase project. This checks that Supabase lets the tool write its login table.
+- [x] Copy back of login accounts rehearsed against a **local** Supabase with the real Supabase login service (11 December 2026): all 17 steps passed after one fix.
+- [ ] The same rehearsal against a **hosted** staging Supabase project. This checks that hosted Supabase lets the tool write its login table.
 
 **Setup**
 - [ ] Atlas staging and production clusters, users and alerts are set up as in `MONGODB_SETUP.md`.

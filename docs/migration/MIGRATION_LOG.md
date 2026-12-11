@@ -140,3 +140,18 @@ A dated record of every migration step. No credentials or personal data belong h
 - This confirms the final catch-up copy in the maintenance window is needed, and that the check catches such changes.
 - `migrate --update-changed`: 2 accounts updated, everything else unchanged. `verify`: all 12 tables PASS. The admin's original password is back in the practice copy.
 - Not yet done: a sign-in with an original, unchanged password by someone who knows it.
+
+## 2026-12-11: Switch-back rehearsal against real Supabase login (local)
+
+- On this computer only: the academy tables were added to the local Supabase in Docker (a backup was taken first), with a scratch MongoDB database.
+- Steps:
+  - an account made by real Supabase login was copied to MongoDB, and its original password worked there
+  - on MongoDB: the account changed its password, an admin added a course, and a new student signed up, enrolled and completed a lesson
+  - everything was copied back to Supabase
+- **Problem found and fixed:** the student who signed up on MongoDB could not sign in to Supabase afterwards ("Database error querying schema"). Supabase's login service can't read some of its internal fields when they are empty (NULL) instead of blank text. The copy-back tool now writes blank text there, like Supabase itself does. A test checks this.
+- Re-run from a clean start, all 17 steps passed:
+  - Supabase matched MongoDB record for record
+  - the old password was refused and the changed password accepted
+  - the new student signed in through real Supabase login and saw their profile, enrolment and progress
+  - all triggers were back on
+- Still to check in the staging rehearsal: that a hosted Supabase project lets the tool write its login table. A local Supabase does.

@@ -185,6 +185,15 @@ export const TABLES: TableSpec[] = [
       aud: 'authenticated',
       role: 'authenticated',
       raw_app_meta_data: { provider: 'email', providers: ['email'] },
+      // Supabase's login service cannot read these when they are empty (NULL); it writes blank text itself.
+      confirmation_token: '',
+      recovery_token: '',
+      email_change_token_new: '',
+      email_change: '',
+      email_change_token_current: '',
+      phone_change: '',
+      phone_change_token: '',
+      reauthentication_token: '',
     },
     build: (r) => {
       const email = r.text('email')
