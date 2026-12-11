@@ -88,3 +88,9 @@ A dated record of every migration step. No credentials or personal data belong h
 - The admin user's password appeared in a screenshot; the owner was asked to change it.
 - `npm run db:setup` against Atlas: 13 collections, validators and 20 indexes created; a second run changed nothing but refreshed validators (permissions confirmed). Backup and check against Atlas passed (empty database).
 - On this Windows computer, Node.js couldn't do the `mongodb+srv://` lookup, so the private settings file uses the standard `mongodb://` form. Documented in `MONGODB_SETUP.md`.
+
+## 2026-12-11: Pilot academy (provisional)
+
+- The owner provisionally chose **Baazex Academy** as the pilot, pending the lead's confirmation.
+- Prepared (outside the project): a private settings file with placeholders for its Supabase details, and empty folders for its backups and reports. The practice copy will go into a separate database `baazex` on the Atlas staging cluster, so it doesn't mix with the made-up test data in `baazex_staging`.
+- Nothing has been read from or written to the academy's Supabase yet.
