@@ -1,5 +1,6 @@
 import { handleAdminUsers } from './adminUsers.js'
 import { handleDeposits } from './deposits.js'
+import { handleDataRequest } from './dataRouter.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
 import { loadEnv } from 'vite'
@@ -55,6 +56,9 @@ export function adminApiPlugin(): Plugin {
       server.middlewares.use('/api/admin/deposits', (req, res) => {
         void adapt(req, res, handleDeposits, '/api/admin/deposits')
       })
+      server.middlewares.use('/api/data', (req, res) => {
+        void adapt(req, res, handleDataRequest, `/api/data${req.url ?? ''}`)
+      })
     },
     configurePreviewServer(server) {
       applyEnv(server.config.root, server.config.mode)
@@ -63,6 +67,9 @@ export function adminApiPlugin(): Plugin {
       })
       server.middlewares.use('/api/admin/deposits', (req, res) => {
         void adapt(req, res, handleDeposits, '/api/admin/deposits')
+      })
+      server.middlewares.use('/api/data', (req, res) => {
+        void adapt(req, res, handleDataRequest, `/api/data${req.url ?? ''}`)
       })
     },
   }

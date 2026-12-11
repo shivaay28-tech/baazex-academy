@@ -1,6 +1,6 @@
 # Migration Plan: Supabase to MongoDB
 
-Status: **Phase 3: recommendation ready for your approval.** No database or application code has been changed.
+Status: **Architecture approved (2026-12-11).** Phases 5 and 6 built and tested locally. No live database has been accessed.
 
 ---
 
@@ -108,11 +108,11 @@ Preserving data exactly:
 
 | # | Needed | Why |
 | --- | --- | --- |
-| 1 | **Approve the architecture** above (Atlas + keep Supabase Auth + native driver + maintenance window) | Everything after this depends on it |
+| 1 | ~~Approve the architecture~~ | **Approved 2026-12-11** |
 | 2 | **Which academies are live** with real students, and which one to migrate first | Suggest a low-traffic academy as the pilot |
 | 3 | **Supabase database connection string** (Dashboard → Connect → "Session pooler" or direct) for the pilot academy, saved by you in a file **outside this project folder**, e.g. `D:\baazex-migration-secrets\<academy>.env` | Required for the backup (Phase 4) and the data inventory. Never paste it in chat and never commit it |
 | 4 | **A MongoDB Atlas account** with a staging cluster (free M0 is fine to start), and later the production tier you choose | I can't create accounts for you |
-| 5 | **Fix the security issues** from the audit (fake certificates and quiz scores; the AI Engine endpoint without a credit check)? | Fixing them changes behaviour for anyone abusing the gaps, not for normal users |
+| 5 | ~~Fix the security issues~~ | **Approved 2026-12-11**: server-side quiz grading and certificate issuing; server-side AI credit checks |
 | 6 | **Timestamp precision** (section 2.6): accept millisecond dates, with exact originals kept in the backup? | Affects the "zero mismatch" verification rule |
 | 7 | **Backup storage location** outside the project folder, e.g. `D:\baazex-migration-backups\` | Backups contain personal data and password hashes |
 
@@ -122,10 +122,10 @@ Preserving data exactly:
 | --- | --- | --- |
 | 1 | Create migration branch | **Completed** |
 | 2 | Project and database audit (code) | **Completed**; live data counts pending (blocker 3) |
-| 3 | Architecture recommendation | **Completed**; awaiting approval |
+| 3 | Architecture recommendation | **Verified** (approved by owner) |
 | 4 | Supabase backup | Blocked (needs blockers 3 and 7) |
-| 5 | Schema mapping | Pending |
-| 6 | Secure MongoDB setup | Blocked (needs blocker 4) |
+| 5 | Schema mapping | **Completed** (`DATABASE_MAPPING.md`); to be checked against the live database in Phase 4 |
+| 6 | Secure MongoDB setup | **Completed locally** (code + tests against local MongoDB). Atlas staging connection pending (blocker 4) |
 | 7 | Migration script | Pending |
 | 8 | Authentication | Pending (plan: keep Supabase Auth) |
 | 9 | Storage and other services | Pending (audit: nothing to move) |
