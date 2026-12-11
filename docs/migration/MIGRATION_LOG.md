@@ -155,3 +155,16 @@ A dated record of every migration step. No credentials or personal data belong h
   - the new student signed in through real Supabase login and saw their profile, enrolment and progress
   - all triggers were back on
 - Still to check in the staging rehearsal: that a hosted Supabase project lets the tool write its login table. A local Supabase does.
+
+## 2026-12-11: SigmaFX Academy, connection and read-only inventory
+
+- Second academy, chosen by the user. Supabase project confirmed against the SigmaFX Academy website's Vercel settings. Region: Singapore, Postgres 17.11.
+- The database password was reset by the user and stored only in the private settings folder (outside the project). The read-only connection test passed with the certificate verified.
+- Inventory, read-only:
+  - 4 login accounts, all with a profile
+  - 8 categories, 11 courses, 11 quizzes
+  - 2 enrolments, 3 lesson progress records, 3 notes, 5 activity entries
+  - 0 quiz attempts, 0 certificates, 0 deposits
+  - same table layout as Baazex, with no unknown tables or columns
+  - no duplicates or orphans, no stored files
+- Nothing in Supabase was changed.
