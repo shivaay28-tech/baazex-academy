@@ -153,9 +153,9 @@ While these are empty, the app behaves exactly as today (Supabase), and the Mong
 | Phase | Name | Status |
 | --- | --- | --- |
 | 1 | Create migration branch | **Completed** |
-| 2 | Project and database audit (code) | **Completed**; live data counts pending (blocker 3) |
+| 2 | Project and database audit (code) | **Completed**; Baazex Academy live inventory done |
 | 3 | Architecture recommendation | **Verified** (approved by owner) |
-| 4 | Supabase backup | Blocked (needs blockers 3 and 7) |
+| 4 | Supabase backup | **Verified** for Baazex Academy (backup restore-tested, contents identical) |
 | 5 | Schema mapping | **Completed** (`DATABASE_MAPPING.md`); to be checked against the live database in Phase 4 |
 | 6 | Secure MongoDB setup | **Completed locally** (code + tests against local MongoDB). Atlas staging connection pending (blocker 4) |
 | 7 | Migration script | **Completed** (tested against a fake Supabase); first real run needs blocker 3 |

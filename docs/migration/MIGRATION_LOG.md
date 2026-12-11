@@ -100,3 +100,10 @@ A dated record of every migration step. No credentials or personal data belong h
 - The owner reset the Baazex Academy Supabase database password (nobody had it; the website doesn't use it) and saved it in the private settings file. Connection test: secure, certificate verified, Postgres 17.11.
 - Read-only inventory: profiles 16, categories 8, courses 11, quizzes 11, enrollments 8, lesson_progress 3, lesson_notes 4, quiz_attempts 0, certificates 0, activity 11, deposits 5 (total US $257). Login accounts 16, none without a profile. No duplicates, no orphan records, no storage files, no unknown tables or columns. Total size about 0.5 MB.
 - Database functions and triggers match `supabase/schema.sql`. Nothing was written.
+
+## 2026-12-11: Baazex Academy backup taken and restore-tested (Phase 4)
+
+- Read-only `pg_dump` (schemas `public` and `auth`, PostgreSQL 17 client in Docker, certificate verified) saved outside the project in the backups folder, with a manifest (size, SHA-256, counts). About 190 KB.
+- Restore test: loaded into a throwaway local PostgreSQL 17. All counts matched the inventory (including 16 login accounts with password hashes and the US $257 deposit total), and content fingerprints of all 13 tables were identical to the live database. The throwaway database was then deleted.
+- Supabase itself also keeps daily backups of this project (Pro plan).
+- Nothing in Supabase was changed.
