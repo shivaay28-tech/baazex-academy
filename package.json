@@ -12,7 +12,8 @@
     "typecheck:server": "tsc -p tsconfig.node.json --noEmit",
     "test:server": "tsx --test \"tests/server/**/*.test.ts\"",
     "db:migrate": "tsx scripts/migrate.ts",
-    "db:backup": "tsx scripts/mongo-backup.ts"
+    "db:backup": "tsx scripts/mongo-backup.ts",
+    "db:copy-back": "tsx scripts/copy-back.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",

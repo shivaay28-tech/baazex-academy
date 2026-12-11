@@ -32,42 +32,62 @@ Small problems that don't affect data (a typo, a slow page) should be fixed forw
 
 | When the problem is found | What to do |
 | --- | --- |
-| **During the maintenance window**, before students are let back in | Easiest case. Nothing new was written to MongoDB. Do **Part B only** (switch back). |
-| **After students are back in** | Do **Part A** (copy new data back to Supabase), then **Part B**. |
+| **During the maintenance window**, before students are let back in | Easiest case. Nothing new was written to MongoDB. Do **step 1 (switch) and step 5 (reopen)** only. |
+| **After students are back in** | Do **all the steps** in section 4, in order. |
 | **After the agreed waiting period** (suggested: 30 days), with Supabase data already removed | Not possible with these steps. That's why Supabase data must not be removed until the owner confirms the move is final. |
 
-## 4. Part A: copy new data back to Supabase
+## 4. Rollback steps (after students are back in)
 
-**Honest status: the "copy back" tool has not been built yet.** The migration tool copies Supabase → MongoDB only. Before the first academy goes live, a reverse tool must be built and tested on made-up data, the same way the migration tool was. This is a **go-live requirement** (see `DEPLOYMENT_GUIDE.md`).
+Expected time: 20–40 minutes. Students should be told it's a short maintenance break.
 
-What it must do:
+The order matters: **first stop all saving everywhere, then copy, then reopen.** That way nothing a student does can fall between the two databases.
 
-1. Put the academy in maintenance (read-only) mode first, so nothing new is written while copying.
-2. Find every MongoDB record created or changed **after the switch time** (recorded in `MIGRATION_LOG.md` for each academy).
-3. Write those records into the matching Supabase tables, using the same IDs, so nothing is duplicated:
-   - users → `profiles` (only the fields that can change: name, mobile, country, avatar, preferences, plan, bonus and used questions)
-   - enrollments, lessonProgress, lessonNotes, quizAttempts, certificates, activity, deposits → their tables
-   - courses, categories, quizzes → their tables (if admins edited the catalogue)
-4. Check record counts and money totals match before switching back.
-5. Save a report outside the project folder, with IDs only, no personal data.
+**Step 1: stop saving to Supabase, then switch back (stops saving to MongoDB)**
+1. Freeze Supabase exactly as on go-live day (`DEPLOYMENT_GUIDE.md`, section 5b): turn off new sign-ups, save the current permissions, and remove write permission for students and visitors. Admins must not record deposits or create students until the end.
+2. In **Vercel → the academy's project → Settings → Environment Variables → Production**, set `DATA_BACKEND` and `VITE_DATA_BACKEND` to empty (or delete them). Leave `MONGODB_URI` in place.
+3. **Redeploy** the latest production deployment. A redeploy is needed because `VITE_` settings are built into the website.
+4. From now on the MongoDB data API refuses every request except the health check, so nothing more is written to MongoDB. The site reads from Supabase, which can't be written to yet.
 
-Student accounts created after the switch are already in Supabase's login system, because sign-up always goes through Supabase. Only their profile details need copying.
+**Step 2: back up MongoDB.** Run `npm run db:backup -- backup --env-file <env> --backup-dir <backups>`. This is a safety copy of everything students did since the switch.
 
-## 5. Part B: switch the academy back to Supabase
+**Step 3: preview the copy back (writes nothing)**
 
-1. In **Vercel → the academy's project → Settings → Environment Variables**, for **Production**:
-   - set `DATA_BACKEND` to empty (or delete it)
-   - set `VITE_DATA_BACKEND` to empty (or delete it)
-2. **Redeploy** the latest production deployment. A redeploy is needed because `VITE_` settings are built into the website.
-3. Leave `MONGODB_URI` in place. While the two settings above are empty, the MongoDB data API refuses every request except the health check, so nothing more can be written to MongoDB.
-4. If maintenance mode was used to freeze Supabase writes, undo it (see `DEPLOYMENT_GUIDE.md`, section 5).
-5. Check (about 10 minutes):
+```
+npm run db:copy-back -- plan --env-file <env> --report-dir <reports>
+```
+
+This compares every MongoDB record with Supabase and lists, per table, how many records would be added, updated, left unchanged, or deleted. The details go to the reports folder, with record IDs only.
+
+The tool **stops without writing anything** if it finds something it can't handle safely:
+- a record missing from MongoDB that isn't explained by an admin deleting a course
+- a field Supabase has no column for
+- a student profile without a Supabase login account
+- a Supabase record it can't read
+
+If it stops, do not continue: the reports say exactly which records, so the cause can be fixed first.
+
+**Step 4: copy back (⚠ Approval)**
+
+```
+npm run db:copy-back -- apply --env-file <env> --report-dir <reports> --confirm <academy database name> [--allow-deletions]
+```
+
+- `--confirm` must name the academy's database, so the wrong academy can't be changed by mistake.
+- `--allow-deletions` is only needed if the plan shows deleted courses. It removes those courses, their quiz and their enrolments from Supabase, exactly as the admin did in MongoDB. Check the plan first.
+- Everything is written in **one transaction**: either Supabase ends up matching MongoDB completely, or nothing changes.
+- Only records that differ are written. Records that didn't change are left exactly as they were.
+- Database triggers that would overwrite times (such as a course's "last updated") are paused for this one transaction and switched back on before it's saved.
+- Straight afterwards, the tool **checks every record**, the same way the migration was checked, including money totals. It must say **"Check passed"**. If it doesn't, keep the academy frozen and investigate.
+
+**Step 5: reopen**
+1. Restore the Supabase permissions exactly as saved in step 1, and turn sign-ups back on.
+2. Check (about 10 minutes):
    - Sign in as a test student and see the dashboard, enrolled courses and certificates.
    - Mark a lesson complete and check it appears in the Supabase table.
    - Sign in as an admin and check the students list and a deposit total.
-6. Write what happened, when, and why in `MIGRATION_LOG.md`.
+3. Write what happened, when, and why in `MIGRATION_LOG.md`.
 
-**Time needed for Part B:** about 5–10 minutes, plus the redeploy.
+**One known difference:** the free AI question count for visitors who aren't signed in is kept only in MongoDB (Supabase never tracked it), so it starts again from zero after a rollback. Signed-in students' counts are copied back.
 
 ## 6. After a rollback
 

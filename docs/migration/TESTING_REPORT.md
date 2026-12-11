@@ -19,7 +19,7 @@ Integration tests need two disposable local databases (Docker). Without them the
 
 The Postgres test runs the real `supabase/schema.sql` on top of small stand-ins for Supabase's `auth` and `storage` schemas (`tests/fixtures/fake-supabase.sql`), filled with made-up records (`tests/fixtures/sample-data.sql`).
 
-## Results: 54 of 54 passed, 0 skipped
+## Results: 60 of 60 passed, 0 skipped
 
 ### Database connection (`tests/server/db.test.ts`): 14 passed
 TLS required outside local development · bad settings rejected · passwords removed from messages · health check · schema setup is safe to repeat · validation rejects bad documents · exact money values · unique rules · transactions · outage returns a clean 503 without connection details · fail-fast after an outage.
@@ -72,6 +72,20 @@ The command-line tool was also run by hand (inventory → migrate → verify, ve
 | Damage found | A changed file, a shortened file and a missing manifest are all detected, and a damaged backup is not restored |
 
 Also run by hand on the local test database: backup (one consistent moment) → check → restore into an empty database: 56 records, identical. Restoring over the live test database was refused.
+
+### Copy back for rollback (`tests/server/copyback.test.ts`): 6 passed
+Starts from a clean migration, then simulates activity in MongoDB after the switch: a new student, profile changes, enrolments, lessons, notes, a quiz, a certificate, a deposit, a course edit and a course deletion.
+
+| Area | Checked |
+| --- | --- |
+| Plan | Shows the right number of inserts, updates and deletions; writes nothing |
+| Deletions | Not done without `--allow-deletions`; nothing written |
+| Unexplained missing record | Stops; nothing written |
+| No login account / extra field | Stops; nothing written |
+| Apply | Afterwards the full record-by-record check passes, money totals equal; a course's edit time is kept (not replaced by a trigger); triggers are switched back on; unchanged records keep their exact original timestamps |
+| Repeat | A second run finds nothing left to do |
+
+Also run by hand in plan mode against the local setup: it correctly stopped (the local Supabase has no data tables) and wrote nothing.
 
 ## Other checks
 

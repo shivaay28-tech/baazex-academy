@@ -166,5 +166,5 @@ While these are empty, the app behaves exactly as today (Supabase), and the Mong
 | 12 | Zero-data-loss verification | Pending |
 | 13 | Testing | **In progress**: local browser test passed (made-up data); Atlas and Vercel Preview tests pending |
 | 14 | Production cutover | **Guide written** (`DEPLOYMENT_GUIDE.md`); not started, needs your explicit approval |
-| 15 | Rollback plan | **Guide written** (`ROLLBACK_GUIDE.md`); "copy back" tool still to be built before go-live |
+| 15 | Rollback plan | **Completed** (`ROLLBACK_GUIDE.md`, copy-back tool built and tested on made-up data); rehearsal on staging pending |
 | 16 | Documentation and handover | In progress |

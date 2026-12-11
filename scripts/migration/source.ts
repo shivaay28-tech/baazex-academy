@@ -21,7 +21,7 @@ function quote(identifier: string) {
   return `"${identifier}"`
 }
 
-function connectionConfig(options: SourceOptions): pg.ClientConfig {
+export function connectionConfig(options: SourceOptions): pg.ClientConfig {
   const url = new URL(options.url)
   for (const key of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'uselibpqcompat']) url.searchParams.delete(key)
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)

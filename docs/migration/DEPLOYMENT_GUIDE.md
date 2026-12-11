@@ -19,7 +19,8 @@ All of these must be ticked before the first academy is switched.
 - [ ] Decisions on quiz answers (R1), guest AI limit (R3) and timestamp precision are made (see `SECURITY_REVIEW.md` and `MIGRATION_PLAN.md`, section 7).
 
 **Work still to be done**
-- [ ] The **"copy back" tool** for rollbacks is built and tested (see `ROLLBACK_GUIDE.md`, Part A).
+- [x] The **"copy back" tool** for rollbacks is built and tested on made-up data (`npm run db:copy-back`, see `ROLLBACK_GUIDE.md`, section 4).
+- [ ] The copy back has been rehearsed once on the staging setup.
 - [ ] A **Vercel Preview** deployment of the migration branch has been tested: the AI Engine (which now runs on a different Vercel server type) and the `/api/data/...` routing.
 - [ ] A **staging** run (section 3) has passed for the pilot academy.
 

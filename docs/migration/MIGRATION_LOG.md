@@ -74,3 +74,9 @@ A dated record of every migration step. No credentials or personal data belong h
 - The free tier has no dependable automatic backups, so a backup tool was added (`npm run db:backup`: backup, check, restore). Restore only writes into an empty database. 4 new tests passed (54 in total). It was also run by hand on the local test database: 56 records backed up and restored identically.
 - Guides updated: `MONGODB_SETUP.md` (free-tier limits, one project per academy, backups), `MIGRATION_PLAN.md`, `DEPLOYMENT_GUIDE.md`, `ROLLBACK_GUIDE.md`, `SECURITY_REVIEW.md` (R10), `TESTING_REPORT.md`.
 - Decision needed: where daily backups run and where they are stored.
+
+## 2026-12-11: Copy-back tool for rollback
+
+- Built `npm run db:copy-back` (plan / apply). It makes Supabase match MongoDB again before switching an academy back, in one all-or-nothing transaction, then checks every record. It only deletes records explained by an admin deleting a course, and only with `--allow-deletions`. Anything unexpected stops it before it writes.
+- 6 new tests passed (60 in total). Plan mode was also run by hand locally and wrote nothing.
+- `ROLLBACK_GUIDE.md` now has the real step-by-step rollback. Still to do: rehearse it once on staging.
