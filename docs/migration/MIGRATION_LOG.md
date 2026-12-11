@@ -130,3 +130,13 @@ A dated record of every migration step. No credentials or personal data belong h
 - `db:setup` added the 4 login collections to `baazex`. A backup of `baazex` was taken and checked first.
 - `migrate --tables auth.users`: 16 read, 16 copied, 0 failed. `verify`: all 12 tables PASS. Details in `DATA_VERIFICATION_REPORT.md`.
 - Supabase only read. Live website unchanged.
+
+## 2026-12-11: Real-account sign-in test and catch-up copy
+
+- The local app was pointed at the practice database `baazex`. The Baazex admin account signed in through "Forgot password". The email reached the local test mailbox and the link worked. Only the practice copy's password changed. The admin dashboard showed the real counts: 11 courses, 14 students, 8 enrolments.
+- `verify` then found 2 login accounts different from Supabase:
+  - the admin password reset done on the practice copy
+  - a real student who signed in on the live site after the copy
+- This confirms the final catch-up copy in the maintenance window is needed, and that the check catches such changes.
+- `migrate --update-changed`: 2 accounts updated, everything else unchanged. `verify`: all 12 tables PASS. The admin's original password is back in the practice copy.
+- Not yet done: a sign-in with an original, unchanged password by someone who knows it.
