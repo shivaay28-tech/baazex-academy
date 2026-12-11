@@ -158,12 +158,12 @@ While these are empty, the app behaves exactly as today (Supabase), and the Mong
 | 4 | Supabase backup | **Verified** for Baazex Academy (backup restore-tested, contents identical) |
 | 5 | Schema mapping | **Completed** (`DATABASE_MAPPING.md`); to be checked against the live database in Phase 4 |
 | 6 | Secure MongoDB setup | **Completed locally** (code + tests against local MongoDB). Atlas staging connection pending (blocker 4) |
-| 7 | Migration script | **Completed** (tested against a fake Supabase); first real run needs blocker 3 |
+| 7 | Migration script | **Verified**: Baazex Academy practice copy into Atlas staging passed |
 | 8 | Authentication | Pending (plan: keep Supabase Auth) |
 | 9 | Storage and other services | Pending (audit: nothing to move) |
 | 10 | Codebase update | **Completed** behind a switch (`DATA_BACKEND` / `VITE_DATA_BACKEND`); browser test with real logins needs a staging Supabase project |
 | 11 | Performance and security | **Security review written** (`SECURITY_REVIEW.md`); performance/load test pending |
-| 12 | Zero-data-loss verification | Pending |
+| 12 | Zero-data-loss verification | **Verified for the Baazex Academy practice copy** (`DATA_VERIFICATION_REPORT.md`); final check at go-live |
 | 13 | Testing | **In progress**: local browser test passed (made-up data); Atlas and Vercel Preview tests pending |
 | 14 | Production cutover | **Guide written** (`DEPLOYMENT_GUIDE.md`); not started, needs your explicit approval |
 | 15 | Rollback plan | **Completed** (`ROLLBACK_GUIDE.md`, copy-back tool built and tested on made-up data); rehearsal on staging pending |

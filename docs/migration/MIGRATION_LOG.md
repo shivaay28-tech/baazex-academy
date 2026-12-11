@@ -107,3 +107,10 @@ A dated record of every migration step. No credentials or personal data belong h
 - Restore test: loaded into a throwaway local PostgreSQL 17. All counts matched the inventory (including 16 login accounts with password hashes and the US $257 deposit total), and content fingerprints of all 13 tables were identical to the live database. The throwaway database was then deleted.
 - Supabase itself also keeps daily backups of this project (Pro plan).
 - Nothing in Supabase was changed.
+
+## 2026-12-11: Baazex Academy practice copy into Atlas staging
+
+- Atlas user `baazex_staging_app` given `readWrite` and `dbAdmin` on the new practice database `baazex`; `npm run db:setup` created 13 collections and 20 indexes there.
+- Dry run, then the copy: 77 records copied, 0 conflicts, 0 failed. 43 timestamps had sub-millisecond digits (listed in the private precision report).
+- Verification: every table PASS, deposit totals equal (USD 257). Results in `DATA_VERIFICATION_REPORT.md`.
+- Supabase was only read. The live website is unchanged.
