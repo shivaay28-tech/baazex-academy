@@ -219,3 +219,7 @@ A dated record of every migration step. No credentials or personal data belong h
   - daily backups on this computer
   - production in Asia
 - Built: students no longer receive quiz answers or explanations before submitting. The server marks the quiz and returns them with the result, so the result screen looks the same. Admins still get full quizzes for editing. Tests: 76 of 76 pass.
+
+## 2026-12-11: The 5 dropped academies stay as they are
+
+- Decision: Trading King, NextGen FX, Trade Rise, TradesX and FX Nova are **not deleted**. They stay exactly as before, on Supabase, and are not part of this migration. Nothing was changed for them.
