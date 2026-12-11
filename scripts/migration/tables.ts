@@ -14,6 +14,7 @@ export interface ColumnRule {
 }
 
 export interface TableSpec {
+  /** Table name; "schema.table" for tables outside the public schema (for example auth.users). */
   table: string
   collection: CollectionName
   keyColumns: string[]
@@ -22,6 +23,20 @@ export interface TableSpec {
   generatedId: boolean
   identity: (doc: Record<string, unknown>) => Record<string, string>
   convert: (row: Row) => { doc: Record<string, unknown>; precision: PrecisionNote[] }
+  /** MongoDB field per column, when it is not the usual snake_case → camelCase name. */
+  fields?: Record<string, string>
+  /** Columns read only to check a record can be moved safely. They have no MongoDB field. */
+  checkOnly?: string[]
+  /** Supabase-internal columns that hold no academy data. Listed one by one; any other unknown column stops the run. */
+  ignored?: string[]
+  /** Values for columns Supabase needs when copy-back inserts a new record (never used for updates). */
+  insertDefaults?: Record<string, unknown>
+}
+
+/** Splits "auth.users" into its schema and name; plain names are in the public schema. */
+export function sourceName(spec: Pick<TableSpec, 'table'>) {
+  const [first, second] = spec.table.split('.')
+  return second ? { schema: first as string, name: second } : { schema: 'public', name: first as string }
 }
 
 class Reader {
@@ -61,6 +76,11 @@ class Reader {
 
   int(column: string) {
     return int32(this.value(column), column)
+  }
+
+  /** The raw value, for checks that are not a plain conversion. */
+  raw(column: string) {
+    return this.value(column)
   }
 
   bool(column: string) {
@@ -128,7 +148,74 @@ function spec(definition: Omit<TableSpec, 'convert'> & { build: (read: Reader) =
 const byId = (doc: Record<string, unknown>) => ({ _id: String(doc._id) })
 const cols = (...names: string[]) => Object.fromEntries(names.map((name) => [name, {}])) as Record<string, ColumnRule>
 
+const BCRYPT_HASH = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/
+
 export const TABLES: TableSpec[] = [
+  // Sign-in accounts. Only the bcrypt password hash is copied (never a readable password), so people keep their password.
+  spec({
+    table: 'auth.users',
+    collection: 'authUsers',
+    keyColumns: ['id'],
+    generatedId: false,
+    identity: byId,
+    columns: {
+      ...cols('id', 'email', 'encrypted_password', 'email_confirmed_at', 'raw_user_meta_data', 'created_at'),
+      updated_at: { defaultIfMissing: null },
+      last_sign_in_at: { defaultIfMissing: null },
+      raw_app_meta_data: { defaultIfMissing: { provider: 'email', providers: ['email'] } },
+      phone: { defaultIfMissing: null },
+      banned_until: { defaultIfMissing: null },
+      deleted_at: { defaultIfMissing: null },
+      is_sso_user: { defaultIfMissing: false },
+      is_anonymous: { defaultIfMissing: false },
+    },
+    fields: {
+      encrypted_password: 'passwordHash',
+      raw_user_meta_data: 'metadata',
+    },
+    checkOnly: ['raw_app_meta_data', 'phone', 'banned_until', 'deleted_at', 'is_sso_user', 'is_anonymous'],
+    ignored: [
+      'instance_id', 'aud', 'role', 'invited_at', 'confirmation_token', 'confirmation_sent_at', 'recovery_token', 'recovery_sent_at',
+      'email_change_token_new', 'email_change', 'email_change_sent_at', 'email_change_token_current', 'email_change_confirm_status',
+      'is_super_admin', 'phone_confirmed_at', 'phone_change', 'phone_change_token', 'phone_change_sent_at', 'confirmed_at',
+      'reauthentication_token', 'reauthentication_sent_at',
+    ],
+    insertDefaults: {
+      instance_id: '00000000-0000-0000-0000-000000000000',
+      aud: 'authenticated',
+      role: 'authenticated',
+      raw_app_meta_data: { provider: 'email', providers: ['email'] },
+    },
+    build: (r) => {
+      const email = r.text('email')
+      if (!email || email !== email.trim().toLowerCase()) throw new RecordError('email: empty, or has capitals/spaces; check this account by hand')
+      const hash = r.nullableText('encrypted_password') ?? ''
+      if (hash && !BCRYPT_HASH.test(hash)) throw new RecordError('encrypted_password: not a bcrypt hash; this login cannot be moved')
+      const phone = r.nullableText('phone')
+      if (phone) throw new RecordError('phone: phone-number sign-in is not supported by the new login')
+      const banned = r.nullableDate('banned_until')
+      if (banned && banned.getTime() > Date.now()) throw new RecordError('banned_until: account is banned; decide by hand')
+      if (r.nullableDate('deleted_at')) throw new RecordError('deleted_at: account is marked deleted; decide by hand')
+      if (r.raw('is_sso_user') === true) throw new RecordError('is_sso_user: single sign-on accounts are not supported')
+      if (r.raw('is_anonymous') === true) throw new RecordError('is_anonymous: anonymous accounts are not supported')
+      const app = (r.raw('raw_app_meta_data') ?? {}) as { provider?: unknown; providers?: unknown }
+      const providers = Array.isArray(app.providers) ? app.providers : app.provider ? [app.provider] : ['email']
+      if (providers.some((provider) => provider !== 'email')) {
+        throw new RecordError(`raw_app_meta_data: signs in with ${providers.join(', ')}; only email and password is supported`)
+      }
+      const createdAt = r.date('created_at')
+      return {
+        _id: r.text('id'),
+        email,
+        passwordHash: hash,
+        emailConfirmedAt: r.nullableDate('email_confirmed_at'),
+        metadata: r.raw('raw_user_meta_data') === null ? {} : r.json('raw_user_meta_data', 'object'),
+        createdAt,
+        updatedAt: r.nullableDate('updated_at') ?? createdAt,
+        lastSignInAt: r.nullableDate('last_sign_in_at'),
+      }
+    },
+  }),
   spec({
     table: 'profiles',
     collection: 'users',

@@ -219,6 +219,39 @@ describe('Supabase → MongoDB migration', { skip: !(pgUri && mongoUri) && 'MIGR
     await writer.query("delete from public.quizzes where id = 'quiz-bad'")
   })
 
+  it('copies login accounts with their password hash, so nobody needs a new password', async () => {
+    const accounts = db.collection('authUsers')
+    assert.equal(await accounts.countDocuments(), 4)
+    const ada = await accounts.findOne({ _id: '11111111-1111-4111-8111-111111111111' } as never)
+    const source = (await writer.query(`select encrypted_password from auth.users where id = '11111111-1111-4111-8111-111111111111'`)).rows[0]
+    assert.equal(ada?.passwordHash, source.encrypted_password)
+    assert.equal(ada?.email, 'admin@example.test')
+    assert.equal((ada?.emailConfirmedAt as Date).toISOString(), '2025-01-02T03:04:06.654Z')
+    assert.deepEqual(ada?.metadata, { full_name: 'Ada Admin' })
+    assert.deepEqual(Object.keys(ada ?? {}).sort(), ['_id', 'createdAt', 'email', 'emailConfirmedAt', 'lastSignInAt', 'metadata', 'passwordHash', 'updatedAt'],
+      'Supabase-internal values such as confirmation tokens are not copied')
+    const unconfirmed = await accounts.findOne({ _id: '44444444-4444-4444-8444-444444444444' } as never)
+    assert.equal(unconfirmed?.emailConfirmedAt, null)
+  })
+
+  it('refuses login accounts the new sign-in cannot serve, instead of skipping them', async () => {
+    await writer.query(`insert into auth.users (id, email, raw_app_meta_data, created_at) values
+      ('77777777-7777-4777-8777-777777777777', 'google@example.test', '{"provider":"google","providers":["google"]}', now()),
+      ('88888888-8888-4888-8888-888888888888', 'banned@example.test', '{"provider":"email","providers":["email"]}', now())`)
+    await writer.query(`update auth.users set banned_until = now() + interval '1 year' where id = '88888888-8888-4888-8888-888888888888'`)
+    try {
+      const outcome = await migrate({ tables: ['auth.users'] })
+      assert.equal(byTable(outcome.results, 'auth.users').failed, 2)
+      const failures = readFileSync(path.join(reportDir, outcome.runId, 'failed.jsonl'), 'utf8')
+      assert.match(failures, /google/)
+      assert.match(failures, /banned/)
+      assert.equal(await db.collection('authUsers').countDocuments({ email: { $in: ['google@example.test', 'banned@example.test'] } }), 0)
+    } finally {
+      await writer.query(`delete from public.profiles where id in ('77777777-7777-4777-8777-777777777777', '88888888-8888-4888-8888-888888888888')`)
+      await writer.query(`delete from auth.users where id in ('77777777-7777-4777-8777-777777777777', '88888888-8888-4888-8888-888888888888')`)
+    }
+  })
+
   it('stops a table that has columns it does not know about', async () => {
     await writer.query('alter table public.categories add column color text')
     try {

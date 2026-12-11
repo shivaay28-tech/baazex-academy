@@ -20,6 +20,8 @@ const root = path.resolve(import.meta.dirname, '../..')
 const JOSE = '22222222-2222-4222-8222-222222222222'
 const PRIYA = '33333333-3333-4333-8333-333333333333'
 const NEWBIE = '55555555-5555-4555-8555-555555555555'
+/** bcrypt hash of a made-up test password. */
+const NEWBIE_HASH = '$2a$10$00.3KW99VrumO.wiYL3G3eKygUjJ.w5XtGHHjg7KPgecQQq/lTYqm'.replace('00.3KW99', '11.3KW99')
 
 describe('copy back (MongoDB → Supabase) for rollback', { skip: !(pgUri && mongoUri) && 'MIGRATION_TEST_PG_URI / MONGODB_TEST_URI not set' }, () => {
   const sourceDb = `academy_cb_${Date.now()}`
@@ -72,8 +74,13 @@ describe('copy back (MongoDB → Supabase) for rollback', { skip: !(pgUri && mon
     }
     assert.equal((await verify()).passed, true, 'forward migration is clean before go-live')
 
-    // ---- A month of activity in MongoDB after the switch (Supabase untouched apart from sign-up) ----
-    await sql.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'newbie@example.test', '{"full_name":"New Bie"}')`, [NEWBIE])
+    // ---- A month of activity in MongoDB after the switch (logins are in MongoDB too; Supabase untouched) ----
+    await db.collection('authUsers').insertOne({
+      _id: NEWBIE as never, email: 'newbie@example.test', passwordHash: NEWBIE_HASH, emailConfirmedAt: new Date('2026-12-01T10:05:00Z'),
+      metadata: { full_name: 'New Bie' }, createdAt: new Date('2026-12-01T10:00:00.123Z'), updatedAt: new Date('2026-12-01T10:05:00Z'), lastSignInAt: null,
+    })
+    // José changed his password in the MongoDB app.
+    await db.collection('authUsers').updateOne({ _id: JOSE as never }, { $set: { passwordHash: NEWBIE_HASH, updatedAt: new Date('2026-12-08T00:00:00Z'), lastSignInAt: new Date('2026-12-08T00:00:01Z') } })
     await db.collection('users').insertOne({
       _id: NEWBIE as never, fullName: 'New Bie', email: 'newbie@example.test', mobile: '+1 555', country: 'Canada', countryCode: 'CA',
       role: 'student', plan: 'free', questionsUsed: 2, bonusQuestions: 10, baazexId: 'BX-200', avatar: null,
@@ -108,7 +115,8 @@ describe('copy back (MongoDB → Supabase) for rollback', { skip: !(pgUri && mon
     const plan = await copyBack({ allowDeletions: true })
     assert.equal(plan.applied, false)
     assert.deepEqual(plan.problems, [])
-    assert.deepEqual([table(plan, 'profiles').inserts, table(plan, 'profiles').updates], [0, 2], 'sign-up already made the profile row')
+    assert.deepEqual([table(plan, 'auth.users').inserts, table(plan, 'auth.users').updates], [1, 1], 'new account and changed password')
+    assert.deepEqual([table(plan, 'profiles').inserts, table(plan, 'profiles').updates], [1, 1])
     assert.deepEqual([table(plan, 'enrollments').inserts, table(plan, 'enrollments').updates, table(plan, 'enrollments').deletions], [1, 1, 1])
     assert.equal(table(plan, 'courses').updates, 1)
     assert.equal(table(plan, 'courses').deletions, 1)
@@ -174,6 +182,16 @@ describe('copy back (MongoDB → Supabase) for rollback', { skip: !(pgUri && mon
     const newbie = await one(`select bonus_questions, questions_used, baazex_id, country from public.profiles where id = $1`, [NEWBIE])
     assert.deepEqual(newbie, { bonus_questions: 10, questions_used: 2, baazex_id: 'BX-200', country: 'Canada' })
     assert.equal(Number((await one(`select count(*) from public.courses where id = 'course-2'`)).count), 0)
+
+    const account = await one(`select email, encrypted_password, aud, role, raw_app_meta_data, raw_user_meta_data from auth.users where id = $1`, [NEWBIE])
+    assert.deepEqual(account, {
+      email: 'newbie@example.test', encrypted_password: NEWBIE_HASH, aud: 'authenticated', role: 'authenticated',
+      raw_app_meta_data: { provider: 'email', providers: ['email'] }, raw_user_meta_data: { full_name: 'New Bie' },
+    })
+    const identity = await one(`select provider, provider_id, identity_data->>'email' as email from auth.identities where user_id = $1`, [NEWBIE])
+    assert.deepEqual(identity, { provider: 'email', provider_id: NEWBIE, email: 'newbie@example.test' })
+    assert.equal((await one(`select encrypted_password from auth.users where id = $1`, [JOSE])).encrypted_password, NEWBIE_HASH, 'changed password copied back')
+    assert.equal((await one(`select confirmation_token from auth.users where id = $1`, [JOSE])).confirmation_token, 'internal-not-copied', 'Supabase-only columns untouched')
   })
 
   it('a second run finds nothing left to do', async () => {

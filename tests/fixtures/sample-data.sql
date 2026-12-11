@@ -4,6 +4,13 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('22222222-2222-4222-8222-222222222222', 'jose@example.test',  '{"full_name":"José Núñez 🙂","mobile":"+34 600","country":"Spain","country_code":"ES"}'),
   ('33333333-3333-4333-8333-333333333333', 'priya@example.test', '{"full_name":"प्रिया शर्मा","country":"India","country_code":"IN"}'),
   ('44444444-4444-4444-8444-444444444444', 'noprofile@example.test', '{}');
+-- login details as Supabase keeps them (password 'Fixture-pass-1' as a bcrypt hash; the 4th never confirmed its email)
+update auth.users set aud = 'authenticated', role = 'authenticated', encrypted_password = '$2a$10$00.3KW99VrumO.wiYL3G3eKygUjJ.w5XtGHHjg7KPgecQQq/lTYqm',
+  email_confirmed_at = '2025-01-02 03:04:06.654321+00', last_sign_in_at = '2025-03-04 05:06:07.1+00', updated_at = '2025-03-04 05:06:07.1+00',
+  raw_app_meta_data = '{"provider":"email","providers":["email"]}', confirmation_token = 'internal-not-copied'
+  where id <> '44444444-4444-4444-8444-444444444444';
+update auth.users set encrypted_password = '$2a$10$00.3KW99VrumO.wiYL3G3eKygUjJ.w5XtGHHjg7KPgecQQq/lTYqm', raw_app_meta_data = '{"provider":"email","providers":["email"]}'
+  where id = '44444444-4444-4444-8444-444444444444';
 -- the sign-up trigger created the profiles; make the 4th an auth account without a profile
 delete from public.profiles where id = '44444444-4444-4444-8444-444444444444';
 update public.profiles set role = 'admin', created_at = '2025-01-02 03:04:05.123456+00' where id = '11111111-1111-4111-8111-111111111111';

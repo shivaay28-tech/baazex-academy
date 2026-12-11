@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
-import type { Row, TableSpec } from './tables.js'
+import { sourceName, type Row, type TableSpec } from './tables.js'
 
 /**
  * Read-only access to the Supabase Postgres database.
@@ -19,6 +19,12 @@ export interface SourceOptions {
 function quote(identifier: string) {
   if (!/^[a-z_][a-z0-9_]*$/.test(identifier)) throw new Error(`Unexpected identifier ${identifier}`)
   return `"${identifier}"`
+}
+
+/** "public"."profiles" or "auth"."users". */
+export function qualified(spec: Pick<TableSpec, 'table'>) {
+  const { schema, name } = sourceName(spec)
+  return `${quote(schema)}.${quote(name)}`
 }
 
 export function connectionConfig(options: SourceOptions): pg.ClientConfig {
@@ -82,17 +88,21 @@ export class Source {
     return (await this.client.query<T>(text, values)).rows
   }
 
+  /** Public tables by name, plus "auth.users" when the login table exists. */
   async publicTables() {
     const rows = await this.query<{ table_name: string }>(
-      "select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1",
+      `select case when table_schema = 'public' then table_name else table_schema || '.' || table_name end as table_name
+       from information_schema.tables
+       where table_type = 'BASE TABLE' and (table_schema = 'public' or (table_schema = 'auth' and table_name = 'users')) order by 1`,
     )
     return rows.map((row) => row.table_name)
   }
 
-  async columns(table: string) {
+  async columns(spec: Pick<TableSpec, 'table'>) {
+    const { schema, name } = sourceName(spec)
     const rows = await this.query<{ column_name: string }>(
-      "select column_name from information_schema.columns where table_schema = 'public' and table_name = $1 order by ordinal_position",
-      [table],
+      'select column_name from information_schema.columns where table_schema = $1 and table_name = $2 order by ordinal_position',
+      [schema, name],
     )
     return rows.map((row) => row.column_name)
   }
@@ -102,22 +112,23 @@ export class Source {
     if (!exists) {
       return { table: spec.table, exists, rows: 0, bytes: 0, primaryKey: [], foreignKeys: [], columns: [], missingColumns: expected, unexpectedColumns: [] }
     }
-    const columns = await this.columns(spec.table)
+    const columns = await this.columns(spec)
+    const ignored = new Set(spec.ignored ?? [])
     const [{ rows, bytes }] = await this.query<{ rows: string; bytes: string }>(
-      `select (select count(*) from public.${quote(spec.table)})::text as rows, pg_total_relation_size($1::regclass)::text as bytes`,
-      [`public.${spec.table}`],
+      `select (select count(*) from ${qualified(spec)})::text as rows, pg_total_relation_size($1::regclass)::text as bytes`,
+      [qualified(spec)],
     ) as [{ rows: string; bytes: string }]
     const primaryKey = (
       await this.query<{ column_name: string }>(
         `select a.attname as column_name from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
          where i.indrelid = $1::regclass and i.indisprimary order by array_position(i.indkey, a.attnum)`,
-        [`public.${spec.table}`],
+        [qualified(spec)],
       )
     ).map((row) => row.column_name)
     const foreignKeys = (
       await this.query<{ definition: string }>(
         "select pg_get_constraintdef(oid) as definition from pg_constraint where conrelid = $1::regclass and contype = 'f' order by conname",
-        [`public.${spec.table}`],
+        [qualified(spec)],
       )
     ).map((row) => row.definition)
     return {
@@ -129,7 +140,7 @@ export class Source {
       foreignKeys,
       columns,
       missingColumns: expected.filter((column) => !columns.includes(column)),
-      unexpectedColumns: columns.filter((column) => !expected.includes(column)),
+      unexpectedColumns: columns.filter((column) => !expected.includes(column) && !ignored.has(column)),
     }
   }
 
@@ -142,7 +153,7 @@ export class Source {
       const placeholders = spec.keyColumns.map((_, index) => `$${index + 1}`).join(', ')
       const where = cursor ? `where (${keys}) > (${placeholders})` : ''
       const rows = await this.query(
-        `select ${select} from public.${quote(spec.table)} ${where} order by ${keys} limit ${Math.trunc(batchSize)}`,
+        `select ${select} from ${qualified(spec)} ${where} order by ${keys} limit ${Math.trunc(batchSize)}`,
         cursor ?? [],
       )
       if (!rows.length) return
