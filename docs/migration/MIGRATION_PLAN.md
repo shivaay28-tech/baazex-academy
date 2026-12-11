@@ -4,6 +4,8 @@ Status: **Architecture approved (2026-12-11).** Phases 5, 6, 7 and 10 built and 
 
 ---
 
+> **Scope, 11 December 2026:** only **three academies** are moving: **Baazex Academy, SigmaFX Academy and Niskam Academy**. On the user's instruction, Trading King, NextGen FX, Trade Rise, TradesX and FX Nova are **not part of this migration**. Their Supabase projects and websites are untouched. Any deletion of them is a separate decision for the lead, and should be preceded by a backup.
+
 ## 1. Recommendation in one paragraph
 
 Move the **data** to **MongoDB Atlas** and **keep Supabase Auth for login for now**. Add a small, secure **backend API on Vercel** that checks who the user is and then reads or writes MongoDB for them. The browser never talks to MongoDB directly. Use the **official MongoDB Node.js driver** (not Mongoose), with validation rules stored in the database. Run **one Atlas cluster with a separate database per academy**. Move each academy during a **short maintenance window (about 15–30 minutes, read-only)** rather than building live two-way syncing, because the data is small and the window is far safer and simpler.

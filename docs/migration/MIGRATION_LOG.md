@@ -201,3 +201,8 @@ A dated record of every migration step. No credentials or personal data belong h
 - Full backup (`pg_dump`, schemas `public` and `auth`, certificate verified) saved outside the project in the private backups folder, with its size and SHA-256 recorded.
 - Restored into a throwaway local database and compared table by table with the live database: all 15 tables IDENTICAL, including the 29 login accounts with their password hashes and the two payment tables. The 23 security rules and 6 functions are also present. The throwaway database was deleted afterwards.
 - Niskam's move stays paused until payment support is added (see the previous entry). Supabase was only read.
+
+## 2026-12-11: Scope reduced to three academies
+
+- The user asked to move only Baazex, SigmaFX and Niskam, and to drop Trading King, NextGen FX, Trade Rise, TradesX and FX Nova from the migration.
+- Only the plan changed. Their Supabase projects, websites and the code that generates them were not touched. Deleting them would need the lead's decision and a backup first.
