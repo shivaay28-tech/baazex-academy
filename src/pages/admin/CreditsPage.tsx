@@ -1,7 +1,7 @@
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/context/ToastContext'
 import { isSupabaseEnabled } from '@/services/backend'
-import { getSupabase } from '@/services/supabase'
+import { currentAccessToken } from '@/services/dataApi'
 import { useEffect, useState } from 'react'
 
 interface DepositRow {
@@ -14,8 +14,7 @@ interface DepositRow {
 }
 
 async function authHeader() {
-  const { data } = await getSupabase().auth.getSession()
-  const token = data.session?.access_token
+  const token = await currentAccessToken()
   if (!token) throw new Error('Sign in again as an admin.')
   return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
 }

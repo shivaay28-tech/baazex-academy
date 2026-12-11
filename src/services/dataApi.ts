@@ -1,12 +1,15 @@
-import { isSupabaseEnabled } from '@/services/backend'
+import { isMongoAuthEnabled, isSupabaseEnabled } from '@/services/backend'
+import { mongoAuth } from '@/services/mongoAuth'
 import { getSupabase } from '@/services/supabase'
 
-/** Calls the academy's MongoDB data API (/api/data/...) with the signed-in user's Supabase token. */
+/** Calls the academy's MongoDB data API (/api/data/...) with the signed-in user's access token. */
 
 const TIMEOUT_MS = 15_000
 
+/** The signed-in user's access token (MongoDB sign-in or Supabase), or null when signed out. */
 export async function currentAccessToken() {
   if (!isSupabaseEnabled()) return null
+  if (isMongoAuthEnabled()) return mongoAuth.accessToken()
   try {
     const { data } = await getSupabase().auth.getSession()
     return data.session?.access_token ?? null

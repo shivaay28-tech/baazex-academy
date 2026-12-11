@@ -26,6 +26,7 @@ export const STORAGE_KEYS = {
   conversations: `${BRAND.storagePrefix}.conversations`,
   aiCredits: `${BRAND.storagePrefix}.aiCredits`,
   questionCredits: `${BRAND.storagePrefix}.questionCredits`,
+  authSession: `${BRAND.storagePrefix}.auth.session`,
 } as const
 
 export const FREE_QUESTIONS = 5
