@@ -72,13 +72,32 @@ The command-line tool was also run by hand (inventory → migrate → verify, ve
 | MongoDB code or settings in the browser bundle | None found |
 | Lint | 3 warnings, all pre-existing, in files not changed by this work |
 
+## Manual browser test on a local machine (11 December 2026)
+
+Setup: the app running on the tester's computer with the MongoDB switch on, a local MongoDB (replica set in Docker), and a local Supabase for logins only. Made-up accounts only. Checked by a person in the browser and in MongoDB Compass.
+
+| Check | Result |
+| --- | --- |
+| Student and admin sign in | Passed |
+| Self sign-up ("Create your account"): new user appears in `users` | Passed |
+| Admin creates a student; that student can sign in | Passed |
+| Enrol in a course: record in `enrollments` | Passed |
+| Mark lessons complete: records in `lessonProgress` | Passed |
+| Take a quiz: score saved in `quizAttempts` | Passed |
+| Certificate issued only after the last lesson and a pass; no duplicate on a second pass | Passed |
+| Admin students page lists everyone | Passed |
+| Admin adds bonus questions: student total goes up | Passed |
+| AI Engine question counted on the server (`questionsUsed` 0 to 1) | Passed |
+
+Not checked by hand yet: notes, profile edits, password reset email, deposits page, the 6th AI question being blocked (covered by automated tests).
+
 ## Not tested yet
 
 | Item | Needs |
 | --- | --- |
 | Real academy data (inventory, migration, verification) | Supabase connection string (blocker 3) |
 | Atlas connection (TLS, user permissions, network rules) | Atlas staging cluster (blocker 4) |
-| App in a browser with MongoDB on: sign in, register, reset password, dashboard, enrol, lessons, notes, quiz, certificate, profile, admin pages, AI Engine, deposits | A staging Supabase project for logins, plus Atlas staging |
+| App in a browser against Atlas and a real (staging) Supabase project. The local run above used local copies of both | A staging Supabase project for logins, plus Atlas staging |
 | AI chat on Vercel's Node runtime (moved from Edge), including streamed replies | A Vercel Preview deployment |
 | `/api/data/*` routing through `vercel.json` on Vercel | A Vercel Preview deployment |
 | Performance before and after | Phase 11 |
