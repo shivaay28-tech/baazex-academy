@@ -195,3 +195,9 @@ A dated record of every migration step. No credentials or personal data belong h
   - `payment_settings` (1 record): the academy's payment details and price
 - Neither the copy tool nor the MongoDB version of the app supports these yet. **Niskam can't move until they are added**, otherwise its payment settings would be lost and its payment page would stop working. Niskam's website code also differs from this project, so its code is needed to add them correctly.
 - Nothing in Supabase was changed.
+
+## 2026-12-11: Niskam Academy backup taken and restore-tested
+
+- Full backup (`pg_dump`, schemas `public` and `auth`, certificate verified) saved outside the project in the private backups folder, with its size and SHA-256 recorded.
+- Restored into a throwaway local database and compared table by table with the live database: all 15 tables IDENTICAL, including the 29 login accounts with their password hashes and the two payment tables. The 23 security rules and 6 functions are also present. The throwaway database was deleted afterwards.
+- Niskam's move stays paused until payment support is added (see the previous entry). Supabase was only read.
