@@ -37,7 +37,7 @@ Suggested database names (letters, numbers, `_` and `-` only):
 | Academy | Database name |
 | --- | --- |
 | Baazex Academy | `baazex` |
-| Niskam Academy | `niskam` |
+| Niskam Academy | `niskam` (two extra collections: `paymentSettings`, `paymentRequests`) |
 | Sigma FX Academy | `sigma_fx` |
 
 For staging, use the same names on the staging cluster with separate users and passwords.

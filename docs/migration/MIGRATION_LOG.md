@@ -240,3 +240,14 @@ A dated record of every migration step. No credentials or personal data belong h
 - Consequence, explained to the user: once deleted, their courses, student accounts and progress cannot be recovered.
 - The deleting itself (Supabase projects, Vercel projects, optionally GitHub repos) is done by the user or lead. Nothing was deleted from here.
 - Code: the 5 were removed from `scripts/spawn-academies.mjs`, so the script can no longer recreate them. It now only builds SigmaFX. Baazex and SigmaFX code and data are not affected.
+
+## 2026-12-11: Niskam code prepared for MongoDB (local branch only)
+
+- Niskam's website runs from its own code (repository `nishkam-academy`), copied from Baazex in October and changed since: its own design, a "superadmin" role and different pages. SigmaFX, by contrast, is generated from Baazex's code.
+- A local copy of Niskam's code was made outside this project, with a new branch `feature/mongodb-database-migration`. All of the Baazex MongoDB work was merged in, and Niskam's design and pages were kept. Nothing was pushed; the live Niskam site is unchanged.
+- Niskam-specific changes:
+  - a superadmin has the same powers as an admin in the MongoDB version, as it does today
+  - the Credits page gets its sign-in token from whichever sign-in system is active
+  - the old "Basic plan" payment tables (`payment_settings`: 1 record; `payment_requests`: 0) are copied to MongoDB as a stored record. No page uses them any more; Niskam replaced them with the Baazex ID deposits.
+- Checks: type checks OK, website builds, 79 of 79 automatic tests pass (one new test for the superadmin).
+- Next: the Atlas database user needs `readWrite` and `dbAdmin` on the database `niskam`, then the practice copy.
