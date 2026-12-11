@@ -168,3 +168,9 @@ A dated record of every migration step. No credentials or personal data belong h
   - same table layout as Baazex, with no unknown tables or columns
   - no duplicates or orphans, no stored files
 - Nothing in Supabase was changed.
+
+## 2026-12-11: SigmaFX Academy backup taken and restore-tested
+
+- Full backup of the Supabase database (`pg_dump`, schemas `public` and `auth`, certificate verified) saved outside the project in the private backups folder, with its size and SHA-256 recorded next to it.
+- Restored into a throwaway local database and compared with the live database, table by table (record counts and content fingerprints): all 13 tables IDENTICAL, including the 4 login accounts with their password hashes. The 20 security rules and 6 functions are also present.
+- The throwaway database was deleted afterwards. Supabase was only read.
