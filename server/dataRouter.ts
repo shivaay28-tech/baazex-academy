@@ -14,6 +14,7 @@ import { handleGetMe, handleListUsers, handlePatchMe, handlePatchUser } from './
 import { handleDatabaseHealth } from './db/health.js'
 import { DatabaseConfigError, DatabaseUnavailableError, redactSecrets } from './db/mongo.js'
 import {
+  handleAdminSetPassword,
   handleChangePassword,
   handleConfirm,
   handleRecover,
@@ -60,6 +61,7 @@ const routes: Record<string, Handler> = {
   'POST auth/recover': handleRecover,
   'POST auth/reset': handleReset,
   'POST auth/password': handleChangePassword,
+  'POST auth/admin-password': handleAdminSetPassword,
 }
 
 export function routeOf(url: URL) {

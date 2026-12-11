@@ -4,8 +4,8 @@ import { MongoServerError } from 'mongodb'
 import { bearerToken, forgetToken, isMongoAuth, type AuthUser } from '../auth.js'
 import { getDb } from '../db/mongo.js'
 import { COLLECTIONS } from '../db/schema.js'
-import { HttpError, json, readJsonBody } from '../data/http.js'
-import { ensureProfile } from '../data/users.js'
+import { HttpError, json, readJsonBody, requireId } from '../data/http.js'
+import { ensureProfile, requireAdmin } from '../data/users.js'
 import { confirmEmail, MailConfigError, resetEmail, sendMail } from './mailer.js'
 import { hashToken, randomToken, sameHash, signAccessToken, verifyAccessToken } from './tokens.js'
 
@@ -57,6 +57,7 @@ export const MESSAGES = {
   expired: 'Your session expired. Sign in again.',
   checkEmail: 'Check your email to confirm the account, then sign in.',
   recoverSent: 'If an account exists for this email, a reset link has been sent.',
+  askAdmin: 'To reset your password, please contact the academy admin.',
   badResetLink: 'This reset link is invalid or has expired. Ask for a new one.',
   wrongPassword: 'Current password is incorrect.',
   tooMany: 'Too many attempts. Please wait a few minutes and try again.',
@@ -401,7 +402,8 @@ export async function handleRecover(request: Request) {
   requireMongoAuth()
   const body = await readJsonBody(request, 4 * 1024)
   const email = normalizeEmail(body.email)
-  if (!mailIsConfigured()) throw new MailConfigError('Email sending is not set up (SMTP_HOST and MAIL_FROM).')
+  // Without an email service (the lead's choice), an admin sets a new password instead.
+  if (!mailIsConfigured()) return json(200, { ok: true, message: MESSAGES.askAdmin })
   const site = siteUrl()
   await throttle(`recover:ip:${clientAddress(request)}`, 20, HOUR)
   await throttle(`recover:email:${email}`, 3, HOUR)
@@ -437,6 +439,26 @@ export async function handleReset(request: Request) {
   )
   await sessions.deleteMany({ userId: user._id })
   return json(200, { ok: true, message: 'Password updated. You can sign in now.' })
+}
+
+/** Admins set a new password for a student (used when there is no email service for reset links). */
+export async function handleAdminSetPassword(request: Request) {
+  requireMongoAuth()
+  const caller = await requireAdmin(request)
+  const body = await readJsonBody(request, 4 * 1024)
+  const userId = requireId(body.userId, 'userId')
+  const password = checkNewPassword(body.password)
+  await throttle(`admin-password:${caller.auth.id}`, 30, 15 * MINUTE)
+  const { users, sessions, tokens } = await collections()
+  const user = await users.findOne({ _id: userId })
+  if (!user) throw new HttpError(404, 'This student has no sign-in account.')
+  const now = new Date()
+  // Setting a password also counts as confirming the account, so the student can sign in at once.
+  await users.updateOne({ _id: userId }, { $set: { passwordHash: await hashPassword(password), updatedAt: now, emailConfirmedAt: user.emailConfirmedAt ?? now } })
+  await sessions.deleteMany({ userId })
+  await tokens.deleteMany({ userId, purpose: 'reset' })
+  console.info('[auth] admin set a new password', { admin: caller.auth.id, user: userId })
+  return json(200, { ok: true, message: 'New password set. The student was signed out everywhere.' })
 }
 
 export async function handleChangePassword(request: Request) {

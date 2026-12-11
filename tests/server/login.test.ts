@@ -263,6 +263,34 @@ describe('MongoDB sign-in', { skip: !testUri && 'MONGODB_TEST_URI not set' }, ()
     assert.equal(me.body.user.fullName, 'New Student')
   })
 
+  it('an admin sets a new password; the student is signed out and signs in with it', async () => {
+    const admin = await newConfirmedUser('resetter@example.test')
+    await (await getDb()).collection('users').updateOne({ _id: admin.user.id } as never, { $set: { role: 'admin' } })
+    const student = await newConfirmedUser('forgetful@example.test')
+    const other = await newConfirmedUser('nosy@example.test')
+    const set = (token: string, userId: string, password: string) => call('POST', 'auth/admin-password', { token, body: { userId, password } })
+    assert.equal((await set(other.session.accessToken, student.user.id, 'Hijack1234')).status, 403, 'students cannot do it')
+    assert.equal((await set(admin.session.accessToken, student.user.id, 'short')).status, 400)
+    assert.equal((await set(admin.session.accessToken, 'no-such-user', 'Fresh12345')).status, 404)
+    assert.equal((await set(admin.session.accessToken, student.user.id, 'Fresh12345')).status, 200)
+    clearTokenCacheForTests()
+    assert.equal((await call('GET', 'me', { token: student.session.accessToken })).status, 401, 'old sign-ins stop working')
+    assert.equal((await signIn('forgetful@example.test')).status, 400, 'old password refused')
+    assert.equal((await signIn('forgetful@example.test', 'Fresh12345')).status, 200)
+  })
+
+  it('without an email service, "forgot password" tells the student to contact the admin', async () => {
+    bypassMailConfigForTests(false)
+    try {
+      const result = await call('POST', 'auth/recover', { body: { email: 'anyone@example.test' } })
+      assert.equal(result.status, 200)
+      assert.equal(result.body.message, MESSAGES.askAdmin)
+      assert.equal(outbox.length, 0)
+    } finally {
+      bypassMailConfigForTests(true)
+    }
+  })
+
   it('without email confirmation, sign-up signs the person in at once', async () => {
     process.env.AUTH_EMAIL_CONFIRMATION = 'off'
     try {

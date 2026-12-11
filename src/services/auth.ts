@@ -559,6 +559,17 @@ export const authService = {
     return api().createStudent(payload)
   },
 
+  /** Admins set a new password for a student (MongoDB sign-in only; there is no reset email). */
+  async adminSetPassword(userId: string, password: string): Promise<AuthResult> {
+    if (!isMongoAuthEnabled()) return { ok: false, message: 'Not available with this sign-in system.' }
+    try {
+      const result = await dataRequest<{ message: string }>('POST', 'auth/admin-password', { body: { userId, password } })
+      return { ok: true, message: result.message }
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : 'Could not set the password.' }
+    }
+  },
+
   setQuestionsUsed(count: number) {
     if (!sessionUser) return
     sessionUser = { ...sessionUser, questionsUsed: count }

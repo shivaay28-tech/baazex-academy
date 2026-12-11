@@ -77,7 +77,7 @@ All of these are **server-only** except `VITE_AUTH_BACKEND`, which is just an on
 | `AUTH_JWT_SECRET` | a long random value (at least 32 characters; 48+ recommended) | Signs the one-hour sign-in pass. **Different for every academy.** Changing it signs everyone out |
 | `AUTH_SITE_URL` | `https://academy.example.com` | The academy's own address. Links in emails always use this, never an address taken from the request |
 | `AUTH_EMAIL_CONFIRMATION` | **`off`** for Baazex, SigmaFX and Niskam | Whether new students must click an email link before signing in. The live sites don't ask for this (checked 2026-12-11: no confirmation email was ever sent, and every account was confirmed at sign-up), and the lead decided to keep it that way |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | from the email provider | Where the sign-in emails are sent from. Any standard SMTP provider works |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | **leave empty** (lead's decision: no email service) | Only if an email service is added later. Without them, "Forgot password" tells students to contact the admin, who uses **Set password** on the Students page |
 | `SMTP_SECURE` | `true` for port 465, otherwise leave empty | Encrypted connection from the start |
 | `MAIL_FROM` | `Academy Name <no-reply@academy.example.com>` | The sender shown to students. The domain must be verified with the email provider |
 

@@ -223,3 +223,13 @@ A dated record of every migration step. No credentials or personal data belong h
 ## 2026-12-11: The 5 dropped academies stay as they are
 
 - Decision: Trading King, NextGen FX, Trade Rise, TradesX and FX Nova are **not deleted**. They stay exactly as before, on Supabase, and are not part of this migration. Nothing was changed for them.
+
+## 2026-12-11: No email service; admins set new passwords
+
+- Lead's decision: no email service.
+- Built (MongoDB sign-in only):
+  - a **Set password** button on the admin Students page, in a pop-up like "Create student"
+  - only admins can use it; it signs the student out everywhere, and each use is logged on the server
+  - "Forgot password" now says "please contact the academy admin" when no email service is set up
+- With Supabase sign-in (the live sites today) nothing looks different.
+- Tests: 78 of 78 pass.

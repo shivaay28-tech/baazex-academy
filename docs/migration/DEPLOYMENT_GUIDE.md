@@ -33,7 +33,7 @@ All of these must be ticked before the first academy is switched.
 
 **Logins (moving to MongoDB, approved by the lead on 2026-12-11)**
 - [x] MongoDB login built and tested locally (sign-up, email confirmation, sign-in, sign-out, forgot/reset/change password, admin-created students).
-- [ ] **Email provider** chosen, sending domain verified, and a test email received (see `MONGODB_SETUP.md`, login variables). Even with no confirm-email step, **"Forgot password" needs it**: without an email provider, students who forget their password can't reset it themselves.
+- [x] **No email service** (lead's decision, 2026-12-11). "Forgot password" tells students to contact the academy admin. The admin uses **Set password** on the admin Students page: the student is signed out everywhere, and the admin passes on the new password privately. Leave the `SMTP_...` and `MAIL_FROM` settings empty. An email service can be added later without code changes.
 - [ ] Students told in the announcement: **sign in once more after the window, with the same password.**
 - [x] Copy back of login accounts rehearsed against a **local** Supabase with the real Supabase login service (11 December 2026): all 17 steps passed after one fix.
 - [ ] The same rehearsal against a **hosted** staging Supabase project. This checks that hosted Supabase lets the tool write its login table.
