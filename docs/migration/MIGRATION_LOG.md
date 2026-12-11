@@ -251,3 +251,12 @@ A dated record of every migration step. No credentials or personal data belong h
   - the old "Basic plan" payment tables (`payment_settings`: 1 record; `payment_requests`: 0) are copied to MongoDB as a stored record. No page uses them any more; Niskam replaced them with the Baazex ID deposits.
 - Checks: type checks OK, website builds, 79 of 79 automatic tests pass (one new test for the superadmin).
 - Next: the Atlas database user needs `readWrite` and `dbAdmin` on the database `niskam`, then the practice copy.
+
+## 2026-12-11: Niskam practice copy made and verified
+
+- Atlas user `baazex_staging_app` was given `readWrite` and `dbAdmin` on `niskam`. `db:setup` created 19 collections and 27 indexes.
+- Trial run (no writes): 0 failures. Then the copy: 29 accounts, 29 profiles, 8 categories, 11 courses, 11 quizzes, 9 enrolments, 4 lesson progress, 4 notes, 1 quiz attempt, 19 activity entries, 1 payment settings record; 0 failed.
+- `verify`: all 14 tables PASS (missing 0, mismatches 0, extras 0).
+- Niskam has 1 admin and 28 students; no superadmin accounts exist today.
+- Niskam runs locally from its own branch on port 5174 against the practice copy: the catalogue shows 11 courses, quiz answers are hidden, and sign-in gives the generic error for wrong details.
+- Supabase was only read. The live Niskam website is unchanged.
