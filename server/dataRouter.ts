@@ -13,6 +13,18 @@ import {
 import { handleGetMe, handleListUsers, handlePatchMe, handlePatchUser } from './data/users.js'
 import { handleDatabaseHealth } from './db/health.js'
 import { DatabaseConfigError, DatabaseUnavailableError, redactSecrets } from './db/mongo.js'
+import {
+  handleChangePassword,
+  handleConfirm,
+  handleRecover,
+  handleRefresh,
+  handleReset,
+  handleSignIn,
+  handleSignOut,
+  handleSignUp,
+} from './login/accounts.js'
+import { MailConfigError } from './login/mailer.js'
+import { TokenConfigError } from './login/tokens.js'
 
 /**
  * Single entry point for every MongoDB-backed endpoint: /api/data/<route>.
@@ -39,6 +51,15 @@ const routes: Record<string, Handler> = {
   'POST lessons/complete': handleCompleteLesson,
   'PUT notes': handleSaveNote,
   'POST engine/consume': handleConsume,
+  // Sign-in (only when AUTH_BACKEND=mongodb; each handler checks).
+  'POST auth/signup': handleSignUp,
+  'POST auth/signin': handleSignIn,
+  'POST auth/refresh': handleRefresh,
+  'POST auth/signout': handleSignOut,
+  'GET auth/confirm': handleConfirm,
+  'POST auth/recover': handleRecover,
+  'POST auth/reset': handleReset,
+  'POST auth/password': handleChangePassword,
 }
 
 export function routeOf(url: URL) {
@@ -75,6 +96,10 @@ export async function handleDataRequest(request: Request) {
       return json(503, { error: 'The database is not configured.' })
     }
     if (error instanceof DatabaseUnavailableError) return json(503, { error: error.message })
+    if (error instanceof MailConfigError || error instanceof TokenConfigError) {
+      console.error('[data] sign-in configuration error:', error.message)
+      return json(503, { error: 'Sign-in is not fully set up on this server. Please contact support.' })
+    }
     console.error('[data] unhandled error on', route, error instanceof Error ? redactSecrets(error.stack ?? error.message) : error)
     return json(500, { error: 'Something went wrong. Please try again.' })
   }

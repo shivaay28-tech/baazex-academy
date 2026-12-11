@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 /**
- * Who is calling? Login stays on Supabase Auth; this verifies the Supabase access token on the server.
- * Results are cached briefly so each request does not need a round trip to Supabase.
+ * Who is calling? Checks the access token sent by the browser: a Supabase token, or one of our own
+ * MongoDB sign-in tokens when AUTH_BACKEND=mongodb. Results are cached briefly so each request does not
+ * need a database round trip.
  */
 
 export interface AuthUser {
@@ -48,12 +49,33 @@ const supabaseVerifier: TokenVerifier = async (token) => {
   }
 }
 
-let verifier: TokenVerifier = supabaseVerifier
+const mongoVerifier: TokenVerifier = async (token) => {
+  // Loaded on first use, which keeps the login module out of Supabase-only deployments.
+  const { verifyMongoAccessToken } = await import('./login/accounts.js')
+  return verifyMongoAccessToken(token)
+}
 
-/** Tests only: replace Supabase with a fake verifier. */
+let testVerifier: TokenVerifier | null = null
+
+function verifier(token: string) {
+  if (testVerifier) return testVerifier(token)
+  return isMongoAuth() ? mongoVerifier(token) : supabaseVerifier(token)
+}
+
+/** Tests only: replace the real check with a fake verifier. */
 export function setTokenVerifierForTests(next: TokenVerifier | null) {
-  verifier = next ?? supabaseVerifier
+  testVerifier = next
   tokenCache.clear()
+}
+
+/** Tests only: forget cached tokens. */
+export function clearTokenCacheForTests() {
+  tokenCache.clear()
+}
+
+/** After sign-out, a cached token must stop working at once on this server instance. */
+export function forgetToken(token: string) {
+  if (token) tokenCache.delete(tokenKey(token))
 }
 
 const CACHE_MS = 60_000
@@ -99,4 +121,9 @@ export async function requireAuth(request: Request) {
 
 export function isMongoBackend() {
   return env('DATA_BACKEND').toLowerCase() === 'mongodb'
+}
+
+/** Sign-in on MongoDB as well. Profiles live in MongoDB, so this needs the MongoDB data backend too. */
+export function isMongoAuth() {
+  return isMongoBackend() && env('AUTH_BACKEND').toLowerCase() === 'mongodb'
 }

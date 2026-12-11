@@ -18,6 +18,10 @@ export const COLLECTIONS = {
   activity: 'activity',
   deposits: 'deposits',
   engineUsage: 'engineUsage',
+  authUsers: 'authUsers',
+  authSessions: 'authSessions',
+  authTokens: 'authTokens',
+  authThrottle: 'authThrottle',
   migrationRuns: '_migrationRuns',
 } as const
 
@@ -36,6 +40,32 @@ function schema(required: string[], properties: Record<string, Document>): Docum
 }
 
 export const VALIDATORS: Partial<Record<CollectionName, Document>> = {
+  /** Sign-in accounts (replaces Supabase auth.users). The password is stored only as a bcrypt hash. */
+  authUsers: schema(['_id', 'email', 'passwordHash', 'emailConfirmedAt', 'metadata', 'createdAt', 'updatedAt', 'lastSignInAt'], {
+    _id: nonEmpty,
+    email: nonEmpty,
+    passwordHash: str,
+    emailConfirmedAt: { bsonType: ['date', 'null'] },
+    metadata: { bsonType: 'object' },
+    createdAt: date,
+    updatedAt: date,
+    lastSignInAt: { bsonType: ['date', 'null'] },
+  }),
+  authSessions: schema(['_id', 'userId', 'refreshHash', 'createdAt', 'lastUsedAt', 'expiresAt'], {
+    _id: nonEmpty,
+    userId: nonEmpty,
+    refreshHash: nonEmpty,
+    createdAt: date,
+    lastUsedAt: date,
+    expiresAt: date,
+  }),
+  authTokens: schema(['_id', 'userId', 'purpose', 'createdAt', 'expiresAt'], {
+    _id: nonEmpty,
+    userId: nonEmpty,
+    purpose: { enum: ['confirm', 'reset'] },
+    createdAt: date,
+    expiresAt: date,
+  }),
   users: schema(
     ['_id', 'fullName', 'email', 'mobile', 'country', 'countryCode', 'role', 'plan', 'questionsUsed', 'bonusQuestions', 'baazexId', 'emailPreferences', 'createdAt'],
     {
@@ -183,6 +213,10 @@ export const INDEXES: Partial<Record<CollectionName, IndexDefinition[]>> = {
   activity: [index('user_at', { userId: 1, at: -1 }), index('at', { at: -1 })],
   deposits: [index('reference_unique', { reference: 1 }, { unique: true }), index('createdAt', { createdAt: -1 })],
   engineUsage: [index('expiresAt_ttl', { expiresAt: 1 }, { expireAfterSeconds: 0 })],
+  authUsers: [index('email_unique', { email: 1 }, { unique: true })],
+  authSessions: [index('userId', { userId: 1 }), index('expiresAt_ttl', { expiresAt: 1 }, { expireAfterSeconds: 0 })],
+  authTokens: [index('userId_purpose', { userId: 1, purpose: 1 }), index('expiresAt_ttl', { expiresAt: 1 }, { expireAfterSeconds: 0 })],
+  authThrottle: [index('expiresAt_ttl', { expiresAt: 1 }, { expireAfterSeconds: 0 })],
 }
 
 export interface SchemaReport {

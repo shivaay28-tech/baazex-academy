@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { Decimal128, MongoServerError } from 'mongodb'
-import { AuthError } from '../auth.js'
+import { AuthError, isMongoAuth } from '../auth.js'
 import { getDb, getMongoClient } from '../db/mongo.js'
 import { COLLECTIONS } from '../db/schema.js'
 import { toSessionUser, type DepositDoc, type UserDoc } from './documents.js'
 import { HttpError, json, readJsonBody } from './http.js'
+import { checkNewPassword, createAccount } from '../login/accounts.js'
 import { requireAdmin } from './users.js'
 
-/** MongoDB versions of /api/admin/users and /api/admin/deposits. Login accounts stay in Supabase Auth. */
+/** MongoDB versions of /api/admin/users and /api/admin/deposits. Sign-in accounts are in Supabase Auth, or in MongoDB when AUTH_BACKEND=mongodb. */
 
 function adminError(error: unknown, fallback: string) {
   if (error instanceof HttpError || error instanceof AuthError) return json(error.status, { error: error.message, message: error.message })
@@ -116,9 +117,10 @@ export async function handleCreateStudentMongo(request: Request) {
     return adminError(error, 'Only admins can create student accounts.')
   }
 
+  const mongoAuth = isMongoAuth()
   const url = process.env.SUPABASE_URL?.trim() || process.env.VITE_SUPABASE_URL?.trim() || ''
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || ''
-  if (!url || !service) return json(503, { message: 'Supabase admin keys are not configured on the server.' })
+  if (!mongoAuth && (!url || !service)) return json(503, { message: 'Supabase admin keys are not configured on the server.' })
 
   let body: Record<string, unknown>
   try {
@@ -136,17 +138,25 @@ export async function handleCreateStudentMongo(request: Request) {
     return json(400, { message: 'Name, email, and a password of at least 8 characters are required.' })
   }
 
-  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: fullName, mobile, country, country_code: countryCode },
-  })
-  if (error || !data.user) return json(400, { message: error?.message ?? 'Could not create the student.' })
+  const metadata = { full_name: fullName, mobile, country, country_code: countryCode }
+  let userId: string
+  if (mongoAuth) {
+    try {
+      // The admin typed the password for the student, so the email counts as confirmed (as with Supabase).
+      userId = (await createAccount({ email, password: checkNewPassword(password), metadata, confirmed: true }))._id
+    } catch (error) {
+      if (error instanceof HttpError) return json(error.status === 409 ? 400 : error.status, { message: error.message })
+      throw error
+    }
+  } else {
+    const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } })
+    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: metadata })
+    if (error || !data.user) return json(400, { message: error?.message ?? 'Could not create the student.' })
+    userId = data.user.id
+  }
 
   const doc: UserDoc = {
-    _id: data.user.id,
+    _id: userId,
     fullName,
     email,
     mobile,
