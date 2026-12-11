@@ -188,6 +188,8 @@ Written only by the server, as a side-effect of real actions.
 | Deposits | Two steps with a manual undo | One transaction |
 | Admin lists | Silently capped at 1,000 rows by Supabase | All rows (paged by the API) |
 | User deleted in Supabase Auth | Database deleted all their rows automatically | Not automatic. An admin script removes or keeps their data (to be agreed before cutover) |
+| Filling an empty catalogue with the built-in courses | Any visitor's browser could trigger it | Only an admin can trigger it (their first visit to an empty academy) |
+| Guests' free AI questions | Counted only in the browser | Also counted on the server, per hashed network address, for 30 days |
 
 ## 14. Integrity checks during migration
 

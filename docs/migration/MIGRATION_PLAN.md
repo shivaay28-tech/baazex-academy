@@ -1,6 +1,6 @@
 # Migration Plan: Supabase to MongoDB
 
-Status: **Architecture approved (2026-12-11).** Phases 5 and 6 built and tested locally. No live database has been accessed.
+Status: **Architecture approved (2026-12-11).** Phases 5, 6, 7 and 10 built and tested against made-up data. No live database has been accessed.
 
 ---
 
@@ -96,7 +96,37 @@ Preserving data exactly:
 
 **Rollback:** if MongoDB has a serious problem after the switch, anything written to MongoDB after the switch is exported and written back to Supabase **before** switching back, so new data is not lost. Details go in `ROLLBACK_GUIDE.md` (Phase 15).
 
-## 4. Effort and ongoing costs
+## 4. The migration tool (Phase 7)
+
+`npm run db:migrate -- <mode> --env-file <file> --report-dir <folder>`
+
+- The **env file** and the **report folder** must both be outside the project folder; the tool refuses otherwise. The env file holds `SUPABASE_DB_URL`, `SUPABASE_DB_CA_FILE` (Supabase's certificate, so the connection can't be intercepted), `MONGODB_URI` and `MONGODB_DB_NAME`.
+- It **only reads Supabase**, inside a read-only snapshot. Supabase itself rejects any write through this connection (tested).
+
+| Mode | What it does |
+| --- | --- |
+| `inventory` | Counts every table, finds schema differences, extra tables, accounts without profiles, duplicate Baazex IDs, duplicate certificates, records pointing at deleted courses, deposit totals, and files in Supabase Storage. Changes nothing |
+| `migrate --dry-run` | Shows exactly what would be copied. Writes nothing |
+| `migrate` | Copies in batches, with checkpoints. Already-copied identical records are skipped, so it is safe to repeat. A record that differs in MongoDB is **reported as a conflict, not overwritten** |
+| `migrate --resume <run id>` | Continues an interrupted run from its last checkpoint |
+| `migrate --update-changed` | Final sync during the maintenance window: replaces records that changed in Supabase since the first copy |
+| `verify` | Compares **every record, field by field**, using checksums: missing, duplicates, mismatches, records no longer in Supabase, money totals. Produces the Phase 12 table |
+| `verify --delete-extras` | Final sync only: removes MongoDB records that were deleted in Supabase |
+
+Nothing is skipped silently. A record that can't be stored exactly (for example a number that would be rounded, or a JSON key MongoDB can't hold) goes into `failed.jsonl`. A column the tool doesn't know stops that table. Timestamps with sub-millisecond digits go into `precision.jsonl`. Reports contain record IDs and field names only, never the values.
+
+## 5. Switching an academy to MongoDB (Phase 10)
+
+The app code supports both databases. Which one it uses is decided by two settings per Vercel project:
+
+| Setting | Where | Value for MongoDB |
+| --- | --- | --- |
+| `DATA_BACKEND` | Server | `mongodb` |
+| `VITE_DATA_BACKEND` | Browser build | `mongodb` |
+
+While these are empty, the app behaves exactly as today (Supabase), and the MongoDB data API **refuses every request** apart from the health check. So nothing can be written to MongoDB by accident before cutover, and the two databases can't drift apart.
+
+## 6. Effort and ongoing costs
 
 - **Development effort:** mostly the new backend API and authorization rules (Phases 6, 10, 11), then the migration script and verification tooling (Phases 7, 12). The UI is not touched.
 - **Running costs:** Atlas (see 2.1) plus Supabase (still needed for login). Vercel usage rises slightly because data requests now pass through functions.
@@ -104,7 +134,7 @@ Preserving data exactly:
 
 **Honest note:** today Supabase provides both login and database, with security enforced inside the database. After the move you'll run two services (Supabase Auth + MongoDB) and own more security code. The gains are a backend you control (which fixes the security issues in the audit), atomic credit handling, no 1,000-row limit on admin screens, and one database cluster for all academies.
 
-## 5. Decisions and access needed from you (blockers)
+## 7. Decisions and access needed from you (blockers)
 
 | # | Needed | Why |
 | --- | --- | --- |
@@ -116,7 +146,7 @@ Preserving data exactly:
 | 6 | **Timestamp precision** (section 2.6): accept millisecond dates, with exact originals kept in the backup? | Affects the "zero mismatch" verification rule |
 | 7 | **Backup storage location** outside the project folder, e.g. `D:\baazex-migration-backups\` | Backups contain personal data and password hashes |
 
-## 6. Progress tracker
+## 8. Progress tracker
 
 | Phase | Name | Status |
 | --- | --- | --- |
@@ -126,10 +156,10 @@ Preserving data exactly:
 | 4 | Supabase backup | Blocked (needs blockers 3 and 7) |
 | 5 | Schema mapping | **Completed** (`DATABASE_MAPPING.md`); to be checked against the live database in Phase 4 |
 | 6 | Secure MongoDB setup | **Completed locally** (code + tests against local MongoDB). Atlas staging connection pending (blocker 4) |
-| 7 | Migration script | Pending |
+| 7 | Migration script | **Completed** (tested against a fake Supabase); first real run needs blocker 3 |
 | 8 | Authentication | Pending (plan: keep Supabase Auth) |
 | 9 | Storage and other services | Pending (audit: nothing to move) |
-| 10 | Codebase update | Pending |
+| 10 | Codebase update | **Completed** behind a switch (`DATA_BACKEND` / `VITE_DATA_BACKEND`); browser test with real logins needs a staging Supabase project |
 | 11 | Performance and security | Pending |
 | 12 | Zero-data-loss verification | Pending |
 | 13 | Testing | Pending |

@@ -36,3 +36,27 @@ A dated record of every migration step. No credentials or personal data belong h
 - The Supabase code path is unchanged and still the only path the app uses.
 - `package-lock.json` includes the new packages. It also contains the earlier uncommitted npm change (removed `"libc"` lines), which npm on this machine writes on every install. No package versions changed because of it.
 - Known, unrelated: `npm audit` reports issues in `react-router` (existing dependency). To be covered in `SECURITY_REVIEW.md`; not changed here.
+
+## 2026-12-11: Phase 10, app switched to the new backend (behind a switch)
+
+- Owner approved continuing with Phases 7 and 10 using made-up data.
+- New server endpoints under `/api/data/`: profile, student list, catalogue, course and quiz editing, catalogue seeding (admin-only), progress, enrolment, saved courses, lesson completion, notes, quiz submission, question counting.
+- Login verification on the server uses the Supabase access token (cached for 60 seconds). A missing profile is created on first visit, replacing the Supabase sign-up trigger.
+- Security fixes implemented as approved:
+  - Quizzes are marked by the server; certificates are issued only by the server, after checking every lesson and a passing attempt.
+  - The AI Engine counts each question on the server before calling the AI (refunded on failure), for signed-in users and guests (hashed address). The chat endpoint moved from Vercel's Edge runtime to Node.js.
+  - **New finding fixed:** the AI Engine could send the academy's secret AI key to an address supplied by the browser. Now the key goes only to the academy's own configured address. This applies in both Supabase and MongoDB modes.
+- Admin "create student" and "record deposit" have MongoDB versions; deposits use a transaction.
+- Browser services (`auth`, `catalog`, `progress`, `conversations`, `ai`) use the API when `VITE_DATA_BACKEND=mongodb`. Pages, design and wording are unchanged. With the switch off (the default), the app behaves exactly as before.
+- While `DATA_BACKEND` is not `mongodb`, the data API refuses all requests except the health check, so no writes can reach MongoDB before cutover.
+
+## 2026-12-11: Phase 7, migration tool
+
+- `npm run db:migrate -- inventory|migrate|verify`: read-only snapshot of Supabase; batches with checkpoints and resume; dry run; repeatable; conflicts reported rather than overwritten; final-sync options; record-level checksum verification; reports outside the project.
+- Added `pg` (developer-only) to read Postgres.
+- Tested against a disposable local Postgres running `supabase/schema.sql` with made-up data, and a disposable local MongoDB.
+
+## 2026-12-11: Test status
+
+- 50 of 50 automated tests passed (`TESTING_REPORT.md`). The build passes; lint shows only the 3 earlier warnings.
+- Not yet tested: real data, Atlas, browser flows with real logins, Vercel runtime and routing.

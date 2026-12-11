@@ -120,6 +120,7 @@ These already exist today. They are not caused by the migration, but the migrati
 | 4 | Admin pages load whole tables in one request. Supabase returns at most 1,000 rows per request by default | Once an academy has more than 1,000 enrollments or progress rows, admin screens may silently show incomplete numbers | Medium |
 | 5 | Deleting a course also deletes all its enrollments (database cascade), but leaves progress, attempts and certificates | Inconsistent history after a course is deleted | Low; the MongoDB version must copy today's behaviour unless you decide otherwise |
 | 6 | `ensure_catalog_seed` can be called by anyone, even when signed out | Low risk: it only acts when the catalogue is empty | Low |
+| 7 | *(found in Phase 10)* The AI Engine endpoint takes an AI service address from the browser and, if no key is sent with it, attaches **the academy's own secret AI key** | Anyone could point it at a server they control and collect the key | **High**. **Fixed** (applies with Supabase or MongoDB) |
 
 ## 9. Tools on this machine
 
