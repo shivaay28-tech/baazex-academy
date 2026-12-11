@@ -233,3 +233,10 @@ A dated record of every migration step. No credentials or personal data belong h
   - "Forgot password" now says "please contact the academy admin" when no email service is set up
 - With Supabase sign-in (the live sites today) nothing looks different.
 - Tests: 78 of 78 pass.
+
+## 2026-12-11: The 5 dropped academies will be deleted, without a backup
+
+- Decision (user and lead): Trading King, NextGen FX, Trade Rise, TradesX and FX Nova are to be **deleted permanently**, and **no backup is kept**. This replaces the earlier entry saying they stay as they are.
+- Consequence, explained to the user: once deleted, their courses, student accounts and progress cannot be recovered.
+- The deleting itself (Supabase projects, Vercel projects, optionally GitHub repos) is done by the user or lead. Nothing was deleted from here.
+- Code: the 5 were removed from `scripts/spawn-academies.mjs`, so the script can no longer recreate them. It now only builds SigmaFX. Baazex and SigmaFX code and data are not affected.

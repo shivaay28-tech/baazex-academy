@@ -4,7 +4,7 @@ Status: **Architecture approved (2026-12-11).** Phases 5, 6, 7 and 10 built and 
 
 ---
 
-> **Scope, 11 December 2026:** only **three academies** are moving: **Baazex Academy, SigmaFX Academy and Niskam Academy**. On the user's instruction, Trading King, NextGen FX, Trade Rise, TradesX and FX Nova are **not part of this migration**. Their Supabase projects and websites are untouched. Any deletion of them is a separate decision for the lead, and should be preceded by a backup.
+> **Scope, 11 December 2026:** only **three academies** are moving: **Baazex Academy, SigmaFX Academy and Niskam Academy**. On the user's instruction, Trading King, NextGen FX, Trade Rise, TradesX and FX Nova are **not part of this migration**. The lead decided to **delete them permanently, without a backup** (see the migration log). The deleting is done by the user or lead in Supabase and Vercel, not by this migration.
 
 ## 1. Recommendation in one paragraph
 

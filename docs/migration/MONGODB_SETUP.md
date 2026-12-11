@@ -37,11 +37,7 @@ Suggested database names (letters, numbers, `_` and `-` only):
 | Academy | Database name |
 | --- | --- |
 | Baazex Academy | `baazex` |
-| Trading King Academy | `trading_king` |
-| NextGen FX Academy | `nextgen_fx` |
-| Trade Rise Academy | `trade_rise` |
-| TradesX Academy | `tradesx` |
-| FX Nova Academy | `fx_nova` |
+| Niskam Academy | `niskam` |
 | Sigma FX Academy | `sigma_fx` |
 
 For staging, use the same names on the staging cluster with separate users and passwords.
