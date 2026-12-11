@@ -94,3 +94,9 @@ A dated record of every migration step. No credentials or personal data belong h
 - The owner provisionally chose **Baazex Academy** as the pilot, pending the lead's confirmation.
 - Prepared (outside the project): a private settings file with placeholders for its Supabase details, and empty folders for its backups and reports. The practice copy will go into a separate database `baazex` on the Atlas staging cluster, so it doesn't mix with the made-up test data in `baazex_staging`.
 - Nothing has been read from or written to the academy's Supabase yet.
+
+## 2026-12-11: Baazex Academy inventory (read-only)
+
+- The owner reset the Baazex Academy Supabase database password (nobody had it; the website doesn't use it) and saved it in the private settings file. Connection test: secure, certificate verified, Postgres 17.11.
+- Read-only inventory: profiles 16, categories 8, courses 11, quizzes 11, enrollments 8, lesson_progress 3, lesson_notes 4, quiz_attempts 0, certificates 0, activity 11, deposits 5 (total US $257). Login accounts 16, none without a profile. No duplicates, no orphan records, no storage files, no unknown tables or columns. Total size about 0.5 MB.
+- Database functions and triggers match `supabase/schema.sql`. Nothing was written.
