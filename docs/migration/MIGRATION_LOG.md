@@ -80,3 +80,11 @@ A dated record of every migration step. No credentials or personal data belong h
 - Built `npm run db:copy-back` (plan / apply). It makes Supabase match MongoDB again before switching an academy back, in one all-or-nothing transaction, then checks every record. It only deletes records explained by an admin deleting a course, and only with `--allow-deletions`. Anything unexpected stops it before it writes.
 - 6 new tests passed (60 in total). Plan mode was also run by hand locally and wrote nothing.
 - `ROLLBACK_GUIDE.md` now has the real step-by-step rollback. Still to do: rehearse it once on staging.
+
+## 2026-12-11: Atlas staging connected
+
+- The owner created a separate Atlas project "Baazex Staging" with a **free** cluster `staging` (AWS us-east-1), in the existing organization. The organization's other project (a different app, on a paid Flex cluster) was not touched.
+- App database user `baazex_staging_app`: `readWrite` and `dbAdmin` on `baazex_staging` only. Settings kept in a private file outside the project.
+- The admin user's password appeared in a screenshot; the owner was asked to change it.
+- `npm run db:setup` against Atlas: 13 collections, validators and 20 indexes created; a second run changed nothing but refreshed validators (permissions confirmed). Backup and check against Atlas passed (empty database).
+- On this Windows computer, Node.js couldn't do the `mongodb+srv://` lookup, so the private settings file uses the standard `mongodb://` form. Documented in `MONGODB_SETUP.md`.

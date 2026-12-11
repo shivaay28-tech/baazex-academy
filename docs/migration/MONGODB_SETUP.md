@@ -70,6 +70,10 @@ For local development, put the same variables in `.env.local` (Git already ignor
 
 The app **refuses to start the database connection** if the string doesn't use TLS (`mongodb+srv://` or `tls=true`). The only exception is a database on your own machine during development.
 
+### If connecting from a Windows computer fails with `querySrv ECONNREFUSED`
+
+Some Windows setups make Node.js ask a DNS server that doesn't answer the special lookup used by `mongodb+srv://` addresses. Windows itself can still find the servers. Fix, for your own computer only: in Atlas → Connect → Drivers, turn on **Legacy URI String** (the `mongodb://` form that lists the three servers), and use that in your private settings file. Add `tls=true` if it isn't there. Vercel doesn't have this problem and keeps the `mongodb+srv://` form.
+
 ## 5. Create the collections and indexes
 
 With the environment variables set (in `.env.local` or the shell):
