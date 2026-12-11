@@ -40,6 +40,8 @@ export function EnginePage() {
   const sendingRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
   const streamRef = useRef('')
+  /** True when the academy server already counted this answer against the question limit. */
+  const chargedRef = useRef(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLInputElement>(null)
   const threadRef = useRef<HTMLDivElement>(null)
@@ -181,6 +183,7 @@ export function EnginePage() {
 
       let output = ''
       let priced = true
+      chargedRef.current = false
       if (chartImage) {
         const label = await aiService.readChartLabel(chartImage, abort.signal)
         const chartSymbol = label?.symbol ?? namedInText[0]
@@ -246,11 +249,14 @@ export function EnginePage() {
         (thought) => {
           setThinking((current) => (current + thought).slice(-280))
         },
+        () => {
+          chargedRef.current = true
+        },
       )
       const latest = conversationService.get(conversationId)
       if (latest?.messages[latest.messages.length - 1]?.role === 'assistant') return
       if (!output.trim()) return
-      if (priced) await conversationService.consume(user?.id)
+      if (priced) await (chargedRef.current ? conversationService.recordServerCharge(user?.id) : conversationService.consume(user?.id))
       conversationService.appendMessage(conversationId, newMessage('assistant', output.trim()))
       refreshList()
     } catch (error) {
@@ -272,7 +278,7 @@ export function EnginePage() {
     const partial = streamRef.current.trim()
     if (partial && activeId) {
       conversationService.appendMessage(activeId, newMessage('assistant', partial))
-      void conversationService.consume(user?.id)
+      void (chargedRef.current ? conversationService.recordServerCharge(user?.id) : conversationService.consume(user?.id))
       refreshList()
     }
     streamRef.current = ''

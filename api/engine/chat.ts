@@ -1,5 +1,13 @@
-import { proxyEngineChat } from '../../server/engineChatCore.js'
+import { guardedEngineChat } from '../../server/engineChatGuarded.js'
 
-export const config = { runtime: 'edge', maxDuration: 60 }
+// Node.js runtime (was Edge): the question limit needs the MongoDB driver, which does not run on Edge.
+// Web-standard handlers keep the streamed reply.
+export const config = { runtime: 'nodejs' }
 
-export default proxyEngineChat
+export function POST(request: Request) {
+  return guardedEngineChat(request)
+}
+
+export function OPTIONS() {
+  return new Response(null, { status: 204 })
+}

@@ -1,5 +1,6 @@
 import { seedUsers } from '@/data/users'
-import { isSupabaseEnabled } from '@/services/backend'
+import { isMongoDataEnabled, isSupabaseEnabled } from '@/services/backend'
+import { dataRequest } from '@/services/dataApi'
 import { emptyPreferences, mapProfile } from '@/services/mappers'
 import { getSupabase } from '@/services/supabase'
 import { delay, readJson, writeJson } from '@/services/storage'
@@ -52,6 +53,21 @@ function asRow(value: unknown): Record<string, unknown> | null {
 }
 
 async function loadProfile(userId: string, tries = 6): Promise<SessionUser | null> {
+  if (isMongoDataEnabled()) {
+    for (let attempt = 0; attempt < tries; attempt += 1) {
+      try {
+        const { user } = await dataRequest<{ user: SessionUser }>('GET', 'me')
+        if (user.id === userId) {
+          sessionUser = user
+          return user
+        }
+      } catch {
+        // retry below
+      }
+      await delay(250)
+    }
+    return null
+  }
   const sb = getSupabase()
   for (let attempt = 0; attempt < tries; attempt += 1) {
     const { data, error } = await sb.from('profiles').select('*').eq('id', userId).maybeSingle()
@@ -306,6 +322,19 @@ const cloudAuth = {
   },
 
   async updateProfile(userId: string, patch: Partial<SessionUser>) {
+    if (isMongoDataEnabled()) {
+      try {
+        const own = sessionUser?.id === userId
+        const { user } = own
+          ? await dataRequest<{ user: SessionUser }>('PATCH', 'me', { body: patch })
+          : await dataRequest<{ user: SessionUser }>('PATCH', 'users', { body: { ...patch, id: userId } })
+        if (sessionUser?.id === userId) sessionUser = user
+        userCache = userCache.map((item) => (item.id === userId ? user : item))
+        return user
+      } catch {
+        return sessionUser?.id === userId ? sessionUser : null
+      }
+    }
     const sb = getSupabase()
     const updates: Record<string, unknown> = {}
     if (patch.fullName !== undefined) updates.full_name = patch.fullName
@@ -427,6 +456,14 @@ export const authService = {
   async refreshUsers() {
     if (!isSupabaseEnabled()) {
       userCache = localAuth.listUsers()
+      return userCache
+    }
+    if (isMongoDataEnabled()) {
+      try {
+        userCache = (await dataRequest<{ users: SessionUser[] }>('GET', 'users')).users
+      } catch {
+        // keep the last list
+      }
       return userCache
     }
     const sb = getSupabase()

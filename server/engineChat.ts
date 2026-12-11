@@ -1,5 +1,5 @@
 import { readChartBuffer } from './chartLabel.js'
-import { proxyEngineChat } from './engineChatCore.js'
+import { guardedEngineChat } from './engineChatGuarded.js'
 import { fetchTradingViewQuotes } from './tradingViewQuotes.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
@@ -19,11 +19,15 @@ async function adapt(req: IncomingMessage, res: ServerResponse) {
   req.on('aborted', () => abort.abort())
   const request = new Request('http://local/api/engine/chat', {
     method: req.method ?? 'POST',
-    headers: { 'content-type': req.headers['content-type'] ?? 'application/json' },
+    headers: {
+      'content-type': req.headers['content-type'] ?? 'application/json',
+      authorization: typeof req.headers.authorization === 'string' ? req.headers.authorization : '',
+      'x-forwarded-for': req.socket.remoteAddress ?? '',
+    },
     body: req.method === 'GET' || req.method === 'HEAD' ? undefined : raw || undefined,
     signal: abort.signal,
   })
-  const response = await proxyEngineChat(request)
+  const response = await guardedEngineChat(request)
   res.statusCode = response.status
   response.headers.forEach((value, key) => {
     res.setHeader(key, value)

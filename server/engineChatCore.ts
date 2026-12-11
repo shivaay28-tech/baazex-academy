@@ -39,10 +39,14 @@ async function resolveTarget(body: ChatBody) {
     env('OPENROUTER_API_KEY') ||
     env('POLLINATIONS_KEY') ||
     env('VITE_AI_API_KEY')
-  const envBase = env('AI_BASE_URL') || env('VITE_AI_BASE_URL')
+  const envBase = (env('AI_BASE_URL') || env('VITE_AI_BASE_URL') || '').replace(/\/$/, '')
   const envModel = env('AI_MODEL') || env('VITE_AI_MODEL')
-  const key = body.apiKey?.trim() || envKey || ''
-  const base = (body.baseUrl?.trim() || envBase || '').replace(/\/$/, '')
+  const requestedBase = (body.baseUrl?.trim() || '').replace(/\/$/, '')
+  // The academy's own key is only ever sent to the academy's own configured address.
+  // A browser-supplied address must come with the caller's own key.
+  const customBase = Boolean(requestedBase) && requestedBase !== envBase
+  const key = body.apiKey?.trim() || (customBase ? '' : envKey) || ''
+  const base = requestedBase || envBase
   const requested = body.model?.trim() || envModel
 
   if (base && (key || base.includes('11434') || base.includes('pollinations'))) {

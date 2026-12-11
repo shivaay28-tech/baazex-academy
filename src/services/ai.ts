@@ -20,6 +20,7 @@ import { APP_NAME, DISCLAIMER, ENGINE_NAME } from '@/utils/constants'
 import { symbolsInText, TRADING_VIEW_SYMBOLS } from '@/data/tradingView'
 import { formatLiveQuote, type LiveQuote } from '@/services/tradingView'
 import { inspectAttachments, type ChartRead } from '@/utils/chartRead'
+import { currentAccessToken } from '@/services/dataApi'
 
 const SYSTEM_RULES = `You are ${ENGINE_NAME}, the product assistant for ${APP_NAME} (forex, CFDs, MetaTrader 5, sessions, and risk).
 
@@ -709,6 +710,9 @@ async function readServerLabel(image: string, signal?: AbortSignal): Promise<Cha
   }
 }
 
+/** The academy's server refused the question because no credit is left. */
+export class EngineLimitError extends Error {}
+
 export const aiService = {
   isLive() {
     return true
@@ -754,6 +758,7 @@ export const aiService = {
     onToken: (token: string) => void,
     signal?: AbortSignal,
     onThinking?: (token: string) => void,
+    onCharged?: () => void,
   ) {
     const reads = await inspectAttachments(input.attachments)
     const chartNote = reads.length
@@ -767,10 +772,11 @@ export const aiService = {
       { role: 'user', content: userContent(input, chartNote) },
     ]
 
+    const token = await currentAccessToken()
     const attempts: Array<{ url: string; headers: Record<string, string>; body: unknown }> = [
       {
         url: `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/engine/chat`,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: {
           messages,
           apiKey: input.apiKey,
@@ -804,7 +810,13 @@ export const aiService = {
           signal: combined,
           body: JSON.stringify(attempt.body),
         })
+        if (response.status === 402) {
+          // The server's question limit is reached: do not fall back to another model.
+          const payload = (await response.json().catch(() => ({}))) as { error?: string }
+          throw new EngineLimitError(payload.error || 'No questions left.')
+        }
         if (!response.ok) continue
+        if (response.headers.get('x-engine-charged') === '1') onCharged?.()
         const type = response.headers.get('content-type') ?? ''
         if (type.includes('application/json') && !type.includes('event-stream')) {
           const payload = (await response.json()) as {
@@ -816,7 +828,8 @@ export const aiService = {
           return text
         }
         return await readSseStream(response, onToken, combined, onThinking)
-      } catch {
+      } catch (error) {
+        if (error instanceof EngineLimitError) throw error
         if (signal?.aborted) return ''
       }
     }

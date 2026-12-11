@@ -1,3 +1,16 @@
+import { AuthError, isMongoBackend } from './auth.js'
+import { handleDeleteCourse, handleGetCatalog, handleSaveCourse, handleSaveQuiz, handleSeedCatalog } from './data/catalog.js'
+import { handleConsume } from './data/engine.js'
+import { HttpError, json } from './data/http.js'
+import {
+  handleCompleteLesson,
+  handleEnroll,
+  handleGetProgress,
+  handleSaveNote,
+  handleSubmitQuiz,
+  handleToggleSaved,
+} from './data/progress.js'
+import { handleGetMe, handleListUsers, handlePatchMe, handlePatchUser } from './data/users.js'
 import { handleDatabaseHealth } from './db/health.js'
 import { DatabaseConfigError, DatabaseUnavailableError, redactSecrets } from './db/mongo.js'
 
@@ -8,15 +21,24 @@ import { DatabaseConfigError, DatabaseUnavailableError, redactSecrets } from './
 
 type Handler = (request: Request) => Promise<Response>
 
+/** Key: "<METHOD> <route>". */
 const routes: Record<string, Handler> = {
-  health: handleDatabaseHealth,
-}
-
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-  })
+  'GET me': handleGetMe,
+  'PATCH me': handlePatchMe,
+  'GET users': handleListUsers,
+  'PATCH users': handlePatchUser,
+  'GET catalog': handleGetCatalog,
+  'POST catalog/seed': handleSeedCatalog,
+  'PUT courses': handleSaveCourse,
+  'DELETE courses': handleDeleteCourse,
+  'PUT quizzes': handleSaveQuiz,
+  'POST quizzes/submit': handleSubmitQuiz,
+  'GET progress': handleGetProgress,
+  'POST enrollments': handleEnroll,
+  'POST enrollments/saved': handleToggleSaved,
+  'POST lessons/complete': handleCompleteLesson,
+  'PUT notes': handleSaveNote,
+  'POST engine/consume': handleConsume,
 }
 
 export function routeOf(url: URL) {
@@ -27,11 +49,27 @@ export function routeOf(url: URL) {
 
 export async function handleDataRequest(request: Request) {
   const route = routeOf(new URL(request.url))
-  const handler = routes[route]
-  if (!handler) return json(404, { error: 'Not found.' })
+  if (route === 'health') {
+    try {
+      return await handleDatabaseHealth(request)
+    } catch (error) {
+      console.error('[data] health check error', error instanceof Error ? redactSecrets(error.message) : error)
+      return json(503, { status: 'unavailable' })
+    }
+  }
+
+  const handler = routes[`${request.method} ${route}`]
+  if (!handler) {
+    const known = Object.keys(routes).some((key) => key.endsWith(` ${route}`))
+    return json(known ? 405 : 404, { error: known ? 'Method not allowed.' : 'Not found.' })
+  }
+  // While Supabase is still the live database, nothing may be written to MongoDB through the app.
+  if (!isMongoBackend()) return json(503, { error: 'The MongoDB data API is not enabled on this deployment.' })
+
   try {
     return await handler(request)
   } catch (error) {
+    if (error instanceof HttpError || error instanceof AuthError) return json(error.status, { error: error.message })
     if (error instanceof DatabaseConfigError) {
       console.error('[data] configuration error:', error.message)
       return json(503, { error: 'The database is not configured.' })

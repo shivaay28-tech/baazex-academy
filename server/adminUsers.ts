@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+import { isMongoBackend } from './auth.js'
+import { handleCreateStudentMongo } from './data/admin.js'
 
 interface CreateStudentBody {
   fullName?: string
@@ -28,6 +30,7 @@ function supabaseConfig() {
 }
 
 export async function handleAdminUsers(request: Request) {
+  if (isMongoBackend()) return handleCreateStudentMongo(request)
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204 })
   }

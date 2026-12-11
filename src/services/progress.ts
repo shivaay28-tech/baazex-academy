@@ -5,7 +5,8 @@ import {
   seedEnrollments,
   seedProgress,
 } from '@/data/progress'
-import { isSupabaseEnabled } from '@/services/backend'
+import { isMongoDataEnabled, isSupabaseEnabled } from '@/services/backend'
+import { dataRequest } from '@/services/dataApi'
 import { authService } from '@/services/auth'
 import { catalogService } from '@/services/catalog'
 import { mapActivity, mapAttempt, mapCertificate, mapEnrollment, mapNote, mapProgress } from '@/services/mappers'
@@ -94,6 +95,21 @@ function rememberActivity(item: ActivityItem) {
   cache.activity = [item, ...cache.activity].slice(0, 40)
 }
 
+function rememberServerResults(result: { activity?: ActivityItem[]; certificate?: CertificateRecord | null }) {
+  for (const item of [...(result.activity ?? [])].reverse()) rememberActivity(item)
+  const certificate = result.certificate
+  if (certificate && !cache.certificates.some((item) => item.id === certificate.id)) {
+    cache.certificates = [certificate, ...cache.certificates]
+  }
+}
+
+function rememberEnrollment(record: Enrollment) {
+  const index = cache.enrollments.findIndex((item) => item.userId === record.userId && item.courseId === record.courseId)
+  cache.enrollments = index >= 0
+    ? cache.enrollments.map((item, position) => (position === index ? record : item))
+    : [record, ...cache.enrollments]
+}
+
 async function pushCloudActivity(item: ActivityItem) {
   rememberActivity(item)
   const sb = getSupabase()
@@ -108,6 +124,10 @@ async function pushCloudActivity(item: ActivityItem) {
 }
 
 async function fetchProgress(userId?: string, isAdmin = false) {
+  if (isMongoDataEnabled()) {
+    cache = await dataRequest<ProgressCache>('GET', 'progress', { query: isAdmin ? { scope: 'all' } : {} })
+    return
+  }
   const sb = getSupabase()
   const enrollmentsQuery = sb.from('enrollments').select('*')
   const progressQuery = sb.from('lesson_progress').select('*')
@@ -218,6 +238,14 @@ export const progressService = {
   },
 
   async enroll(userId: string, courseId: string) {
+    if (isMongoDataEnabled()) {
+      const existing = cache.enrollments.find((item) => item.userId === userId && item.courseId === courseId)
+      if (existing) return existing
+      const result = await dataRequest<{ enrollment: Enrollment; activity: ActivityItem[] }>('POST', 'enrollments', { body: { courseId } })
+      rememberEnrollment(result.enrollment)
+      rememberServerResults(result)
+      return result.enrollment
+    }
     if (isSupabaseEnabled()) {
       const existing = cache.enrollments.find((item) => item.userId === userId && item.courseId === courseId)
       if (existing) return existing
@@ -281,6 +309,11 @@ export const progressService = {
   },
 
   async toggleSaved(userId: string, courseId: string) {
+    if (isMongoDataEnabled()) {
+      const result = await dataRequest<{ enrollment: Enrollment | null; saved: boolean }>('POST', 'enrollments/saved', { body: { courseId } })
+      if (result.enrollment) rememberEnrollment(result.enrollment)
+      return result.saved
+    }
     if (isSupabaseEnabled()) {
       const existing = cache.enrollments.find((item) => item.userId === userId && item.courseId === courseId)
       const nextSaved = existing ? !existing.saved : true
@@ -333,6 +366,22 @@ export const progressService = {
       lessonId,
       completed: true,
       completedAt: new Date().toISOString(),
+    }
+
+    if (isMongoDataEnabled()) {
+      const result = await dataRequest<{ progress: LessonProgress; certificate: CertificateRecord | null; activity: ActivityItem[] }>(
+        'POST',
+        'lessons/complete',
+        { body: { courseId, lessonId } },
+      )
+      const existing = cache.progress.find(
+        (item) => item.userId === userId && item.courseId === courseId && item.lessonId === lessonId,
+      )
+      cache.progress = existing
+        ? cache.progress.map((item) => (item === existing ? result.progress : item))
+        : [result.progress, ...cache.progress]
+      rememberServerResults(result)
+      return result.progress
     }
 
     if (isSupabaseEnabled()) {
@@ -391,6 +440,12 @@ export const progressService = {
       content,
       updatedAt: new Date().toISOString(),
     }
+    if (isMongoDataEnabled()) {
+      const { note } = await dataRequest<{ note: LessonNote }>('PUT', 'notes', { body: { lessonId, content } })
+      const existing = cache.notes.find((item) => item.userId === userId && item.lessonId === lessonId)
+      cache.notes = existing ? cache.notes.map((item) => (item === existing ? note : item)) : [note, ...cache.notes]
+      return note
+    }
     if (isSupabaseEnabled()) {
       const sb = getSupabase()
       const { error } = await sb.from('lesson_notes').upsert({
@@ -429,6 +484,18 @@ export const progressService = {
       score: input.score,
       passed: input.passed,
       submittedAt: new Date().toISOString(),
+    }
+
+    if (isMongoDataEnabled()) {
+      // The server marks the quiz; the score worked out in the browser is not sent.
+      const result = await dataRequest<{ attempt: QuizAttempt; certificate: CertificateRecord | null; activity: ActivityItem[] }>(
+        'POST',
+        'quizzes/submit',
+        { body: { quizId: input.quizId, courseId: input.courseId, answers: input.answers } },
+      )
+      cache.attempts = [result.attempt, ...cache.attempts]
+      rememberServerResults(result)
+      return result.attempt
     }
 
     if (isSupabaseEnabled()) {
@@ -476,6 +543,10 @@ export const progressService = {
   },
 
   async maybeIssueCertificate(userId: string, courseId: string) {
+    if (isMongoDataEnabled()) {
+      // Certificates are issued by the server only.
+      return source().certificates.find((item) => item.userId === userId && item.courseId === courseId) ?? null
+    }
     const course = catalogService.getCourse(courseId)
     if (!course) return null
     const lessons = getCourseLessons(course)

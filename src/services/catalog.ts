@@ -1,7 +1,9 @@
 import { seedCourses } from '@/data/courses'
 import { categories } from '@/data/categories'
 import { seedQuizzes } from '@/data/quizzes'
-import { isSupabaseEnabled } from '@/services/backend'
+import { authService } from '@/services/auth'
+import { isMongoDataEnabled, isSupabaseEnabled } from '@/services/backend'
+import { dataRequest } from '@/services/dataApi'
 import { courseToRow, mapCourse, mapQuiz, quizToRow } from '@/services/mappers'
 import { getSupabase } from '@/services/supabase'
 import type { Course, Quiz } from '@/types'
@@ -43,7 +45,20 @@ function asRow(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
 }
 
+async function fetchCatalogFromApi() {
+  let catalog = await dataRequest<{ courses: Course[]; quizzes: Quiz[] }>('GET', 'catalog')
+  // A brand-new academy starts with the built-in catalogue. Only an admin may fill it (never anonymous visitors).
+  if (!catalog.courses.length && authService.current()?.role === 'admin') {
+    await dataRequest('POST', 'catalog/seed', { body: { categories, courses: seedCourses, quizzes: seedQuizzes } })
+    catalog = await dataRequest<{ courses: Course[]; quizzes: Quiz[] }>('GET', 'catalog')
+  }
+  courseCache = catalog.courses
+  quizCache = catalog.quizzes
+  hydrated = true
+}
+
 async function fetchCatalog() {
+  if (isMongoDataEnabled()) return fetchCatalogFromApi()
   const sb = getSupabase()
   await sb.rpc('ensure_catalog_seed', {
     payload: {
@@ -111,9 +126,13 @@ export const catalogService = {
       courseCache = next
       return input
     }
-    const sb = getSupabase()
-    const { error } = await sb.from('courses').upsert(courseToRow(input))
-    if (error) throw new Error(error.message)
+    if (isMongoDataEnabled()) {
+      await dataRequest('PUT', 'courses', { body: input })
+    } else {
+      const sb = getSupabase()
+      const { error } = await sb.from('courses').upsert(courseToRow(input))
+      if (error) throw new Error(error.message)
+    }
     const index = courseCache.findIndex((course) => course.id === input.id)
     if (index >= 0) courseCache[index] = input
     else courseCache = [input, ...courseCache]
@@ -127,11 +146,15 @@ export const catalogService = {
       courseCache = next
       return
     }
-    const sb = getSupabase()
-    const { error: quizError } = await sb.from('quizzes').delete().eq('course_id', id)
-    if (quizError) throw new Error(quizError.message)
-    const { error } = await sb.from('courses').delete().eq('id', id)
-    if (error) throw new Error(error.message)
+    if (isMongoDataEnabled()) {
+      await dataRequest('DELETE', 'courses', { query: { id } })
+    } else {
+      const sb = getSupabase()
+      const { error: quizError } = await sb.from('quizzes').delete().eq('course_id', id)
+      if (quizError) throw new Error(quizError.message)
+      const { error } = await sb.from('courses').delete().eq('id', id)
+      if (error) throw new Error(error.message)
+    }
     courseCache = courseCache.filter((course) => course.id !== id)
     quizCache = quizCache.filter((quiz) => quiz.courseId !== id)
   },
@@ -147,9 +170,13 @@ export const catalogService = {
       quizCache = next
       return input
     }
-    const sb = getSupabase()
-    const { error } = await sb.from('quizzes').upsert(quizToRow(input))
-    if (error) throw new Error(error.message)
+    if (isMongoDataEnabled()) {
+      await dataRequest('PUT', 'quizzes', { body: input })
+    } else {
+      const sb = getSupabase()
+      const { error } = await sb.from('quizzes').upsert(quizToRow(input))
+      if (error) throw new Error(error.message)
+    }
     const index = quizCache.findIndex((quiz) => quiz.id === input.id)
     if (index >= 0) quizCache[index] = input
     else quizCache = [input, ...quizCache]
