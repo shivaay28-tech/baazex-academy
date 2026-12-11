@@ -160,9 +160,9 @@ While these are empty, the app behaves exactly as today (Supabase), and the Mong
 | 8 | Authentication | Pending (plan: keep Supabase Auth) |
 | 9 | Storage and other services | Pending (audit: nothing to move) |
 | 10 | Codebase update | **Completed** behind a switch (`DATA_BACKEND` / `VITE_DATA_BACKEND`); browser test with real logins needs a staging Supabase project |
-| 11 | Performance and security | Pending |
+| 11 | Performance and security | **Security review written** (`SECURITY_REVIEW.md`); performance/load test pending |
 | 12 | Zero-data-loss verification | Pending |
-| 13 | Testing | Pending |
-| 14 | Production cutover | Pending (needs your explicit approval) |
-| 15 | Rollback plan | Pending |
+| 13 | Testing | **In progress**: local browser test passed (made-up data); Atlas and Vercel Preview tests pending |
+| 14 | Production cutover | **Guide written** (`DEPLOYMENT_GUIDE.md`); not started, needs your explicit approval |
+| 15 | Rollback plan | **Guide written** (`ROLLBACK_GUIDE.md`); "copy back" tool still to be built before go-live |
 | 16 | Documentation and handover | In progress |

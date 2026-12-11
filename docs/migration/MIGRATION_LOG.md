@@ -60,3 +60,10 @@ A dated record of every migration step. No credentials or personal data belong h
 
 - 50 of 50 automated tests passed (`TESTING_REPORT.md`). The build passes; lint shows only the 3 earlier warnings.
 - Not yet tested: real data, Atlas, browser flows with real logins, Vercel runtime and routing.
+
+## 2026-12-11: Local browser test and guides
+
+- The owner tested the app by hand on a local machine with MongoDB switched on (made-up data, local Supabase for logins): sign-in, sign-up, admin creating a student, enrolment, lessons, quiz, certificate, admin pages, bonus questions and the AI Engine question count all passed. Results are in `TESTING_REPORT.md`.
+- Written: `SECURITY_REVIEW.md`, `ROLLBACK_GUIDE.md`, `DEPLOYMENT_GUIDE.md`.
+- Found while writing the rollback guide: a "copy back" tool (MongoDB to Supabase) is needed so a rollback after go-live loses no new data. Added as a go-live requirement.
+- No live database touched. Nothing merged into `main`.
