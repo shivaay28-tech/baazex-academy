@@ -2,7 +2,7 @@ import { MongoServerError } from 'mongodb'
 import { authenticate, AuthError } from '../auth.js'
 import { getDb, getMongoClient } from '../db/mongo.js'
 import { COLLECTIONS } from '../db/schema.js'
-import { toCourse, toQuiz, type CategoryDoc, type CourseDoc, type EnrollmentDoc, type QuizDoc } from './documents.js'
+import { toCourse, toPublicQuiz, toQuiz, type CategoryDoc, type CourseDoc, type EnrollmentDoc, type QuizDoc } from './documents.js'
 import { assertPlainJson, HttpError, json, readJsonBody, requireId } from './http.js'
 import { ensureProfile, requireAdmin } from './users.js'
 
@@ -40,7 +40,8 @@ export async function handleGetCatalog(request: Request) {
     courses.find(isAdmin ? {} : { status: 'published' }).collation(SORT_COLLATION).sort({ title: 1 }).toArray(),
     quizzes.find({}).toArray(),
   ])
-  return json(200, { courses: courseDocs.map(toCourse), quizzes: quizDocs.map(toQuiz) })
+  // Students get quizzes without the answers (approved security fix); admins need them to edit quizzes.
+  return json(200, { courses: courseDocs.map(toCourse), quizzes: quizDocs.map((doc) => (isAdmin ? toQuiz(doc) : toPublicQuiz(doc))) })
 }
 
 function text(value: unknown, field: string, max: number, fallback?: string) {

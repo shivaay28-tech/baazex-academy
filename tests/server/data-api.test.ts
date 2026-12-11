@@ -173,6 +173,22 @@ describe('data API', { skip: !testUri && 'MONGODB_TEST_URI not set' }, () => {
     assert.equal(body.certificate, null)
   })
 
+  it('hides quiz answers from students until they submit; admins still see them', async () => {
+    const student = (await call('GET', 'catalog', { token: 'token-sam' })).body.quizzes.find((q: { id: string }) => q.id === 'quiz-fx')
+    for (const question of student.questions) {
+      assert.equal(question.correctOptionId, '')
+      assert.equal(question.explanation, '')
+      assert.equal(question.options.length, 2, 'the choices are still there')
+    }
+    const guest = (await call('GET', 'catalog')).body.quizzes.find((q: { id: string }) => q.id === 'quiz-fx')
+    assert.ok(guest.questions.every((q: { correctOptionId: string }) => q.correctOptionId === ''))
+    const admin = (await call('GET', 'catalog', { token: 'token-admin' })).body.quizzes.find((q: { id: string }) => q.id === 'quiz-fx')
+    assert.deepEqual(admin.questions.map((q: { correctOptionId: string }) => q.correctOptionId), ['a', 'b'])
+    const result = await call('POST', 'quizzes/submit', { token: 'token-sam', body: { quizId: 'quiz-fx', courseId: 'course-fx', answers: { q1: 'b', q2: 'b' } } })
+    assert.equal(result.body.attempt.score, 50)
+    assert.deepEqual(result.body.review.map((q: { id: string; correctOptionId: string }) => [q.id, q.correctOptionId]), [['q1', 'a'], ['q2', 'b']], 'answers revealed after submitting')
+  })
+
   it('issues a certificate only after every lesson and a pass', async () => {
     const pass = await call('POST', 'quizzes/submit', { token: 'token-sam', body: { quizId: 'quiz-fx', courseId: 'course-fx', answers: { q1: 'a', q2: 'b' } } })
     assert.equal(pass.body.attempt.score, 100)

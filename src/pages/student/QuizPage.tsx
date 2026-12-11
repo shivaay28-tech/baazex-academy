@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/context/ToastContext'
 import { catalogService } from '@/services/catalog'
 import { progressService } from '@/services/progress'
+import type { QuizReviewItem } from '@/types'
 import { PASSING_SCORE } from '@/utils/constants'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -23,6 +24,8 @@ export function QuizPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [submitted, setSubmitted] = useState(false)
   const [score, setScore] = useState(0)
+  // With the MongoDB backend, correct answers arrive only with the result (they are not sent beforehand).
+  const [review, setReview] = useState<Record<string, QuizReviewItem>>({})
   const [loading, setLoading] = useState(false)
 
   if (!course || !quiz || quiz.courseId !== course.id) return <Navigate to="/courses" replace />
@@ -41,7 +44,7 @@ export function QuizPage() {
     const correct = activeQuiz.questions.filter((item) => answers[item.id] === item.correctOptionId).length
     const nextScore = Math.round((correct / activeQuiz.questions.length) * 100)
     setLoading(true)
-    await progressService.submitQuiz({
+    const saved = await progressService.submitQuiz({
       userId: user.id,
       quizId: activeQuiz.id,
       courseId: activeCourse.id,
@@ -50,11 +53,14 @@ export function QuizPage() {
       passed: nextScore >= PASSING_SCORE,
       courseTitle: activeCourse.title,
     })
-    setScore(nextScore)
+    // The server's mark counts when there is one; the browser's own count is only for the offline demo.
+    const finalScore = saved && 'review' in saved && saved.review ? saved.score : nextScore
+    if (saved && 'review' in saved && saved.review) setReview(Object.fromEntries(saved.review.map((item) => [item.id, item])))
+    setScore(finalScore)
     setSubmitted(true)
     setLoading(false)
     refresh()
-    push(nextScore >= PASSING_SCORE ? 'success' : 'info', `You scored ${nextScore}%`)
+    push(finalScore >= PASSING_SCORE ? 'success' : 'info', `You scored ${finalScore}%`)
   }
 
   function retake() {
@@ -62,6 +68,7 @@ export function QuizPage() {
     setIndex(0)
     setSubmitted(false)
     setScore(0)
+    setReview({})
   }
 
   return (
@@ -90,7 +97,7 @@ export function QuizPage() {
               {quiz.questions.map((item, questionIndex) => (
                 <QuizQuestion
                   key={item.id}
-                  question={item}
+                  question={review[item.id] ? { ...item, ...review[item.id] } : item}
                   index={questionIndex}
                   total={quiz.questions.length}
                   selected={answers[item.id]}

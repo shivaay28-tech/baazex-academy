@@ -130,6 +130,13 @@ export interface QuizAttempt {
   submittedAt: string
 }
 
+/** Correct answer and explanation per question, sent by the server only after a quiz is submitted. */
+export interface QuizReviewItem {
+  id: string
+  correctOptionId: string
+  explanation: string
+}
+
 export interface CertificateRecord {
   id: string
   userId: string

@@ -16,7 +16,14 @@ All of these must be ticked before the first academy is switched.
 - [x] The lead approved **MongoDB Atlas, free tier** (2026-12-11). One Atlas project and free cluster per academy (see `MONGODB_SETUP.md`).
 - [ ] **Daily backups** are scheduled for the academy, and one backup has been restored successfully as a test (see `MONGODB_SETUP.md`, section 9).
 - [ ] The **pilot academy** is chosen.
-- [ ] Decisions on quiz answers (R1), guest AI limit (R3) and timestamp precision are made (see `SECURITY_REVIEW.md` and `MIGRATION_PLAN.md`, section 7).
+- [x] Decisions made by the lead (2026-12-11):
+  - quiz answers hidden until a quiz is submitted (R1, built)
+  - guest AI limit kept at 5 per network address (R3)
+  - timestamps kept to the millisecond
+  - no confirm-email step, as on the live sites
+  - production region in Asia
+  - daily backups run on the office computer
+  - the "pentest" admin account on Baazex is kept
 
 **Work still to be done**
 - [x] The **"copy back" tool** for rollbacks is built and tested on made-up data (`npm run db:copy-back`, see `ROLLBACK_GUIDE.md`, section 4).
@@ -26,7 +33,7 @@ All of these must be ticked before the first academy is switched.
 
 **Logins (moving to MongoDB, approved by the lead on 2026-12-11)**
 - [x] MongoDB login built and tested locally (sign-up, email confirmation, sign-in, sign-out, forgot/reset/change password, admin-created students).
-- [ ] **Email provider** chosen, sending domain verified, and a test email received (see `MONGODB_SETUP.md`, login variables).
+- [ ] **Email provider** chosen, sending domain verified, and a test email received (see `MONGODB_SETUP.md`, login variables). Even with no confirm-email step, **"Forgot password" needs it**: without an email provider, students who forget their password can't reset it themselves.
 - [ ] Students told in the announcement: **sign in once more after the window, with the same password.**
 - [x] Copy back of login accounts rehearsed against a **local** Supabase with the real Supabase login service (11 December 2026): all 17 steps passed after one fix.
 - [ ] The same rehearsal against a **hosted** staging Supabase project. This checks that hosted Supabase lets the tool write its login table.

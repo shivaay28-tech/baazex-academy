@@ -206,3 +206,16 @@ A dated record of every migration step. No credentials or personal data belong h
 
 - The user asked to move only Baazex, SigmaFX and Niskam, and to drop Trading King, NextGen FX, Trade Rise, TradesX and FX Nova from the migration.
 - Only the plan changed. Their Supabase projects, websites and the code that generates them were not touched. Deleting them would need the lead's decision and a backup first.
+
+## 2026-12-11: Lead decisions recorded; quiz answers hidden
+
+- Decisions:
+  - no confirm-email step, as on the live sites (checked read-only: none of the three academies ever sent one)
+  - the lead won't do an original-password sign-in test; the automatic test and the rehearsal cover it
+  - keep the "pentest" admin account
+  - hide quiz answers
+  - keep the guest AI limit
+  - millisecond timestamps accepted
+  - daily backups on this computer
+  - production in Asia
+- Built: students no longer receive quiz answers or explanations before submitting. The server marks the quiz and returns them with the result, so the result screen looks the same. Admins still get full quizzes for editing. Tests: 76 of 76 pass.

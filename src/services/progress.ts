@@ -12,7 +12,7 @@ import { catalogService } from '@/services/catalog'
 import { mapActivity, mapAttempt, mapCertificate, mapEnrollment, mapNote, mapProgress } from '@/services/mappers'
 import { getSupabase } from '@/services/supabase'
 import { delay, readJson, writeJson } from '@/services/storage'
-import type {
+import type { QuizReviewItem,
   ActivityItem,
   CertificateRecord,
   Enrollment,
@@ -488,14 +488,14 @@ export const progressService = {
 
     if (isMongoDataEnabled()) {
       // The server marks the quiz; the score worked out in the browser is not sent.
-      const result = await dataRequest<{ attempt: QuizAttempt; certificate: CertificateRecord | null; activity: ActivityItem[] }>(
+      const result = await dataRequest<{ attempt: QuizAttempt; certificate: CertificateRecord | null; activity: ActivityItem[]; review?: QuizReviewItem[] }>(
         'POST',
         'quizzes/submit',
         { body: { quizId: input.quizId, courseId: input.courseId, answers: input.answers } },
       )
       cache.attempts = [result.attempt, ...cache.attempts]
       rememberServerResults(result)
-      return result.attempt
+      return { ...result.attempt, review: result.review }
     }
 
     if (isSupabaseEnabled()) {

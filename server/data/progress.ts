@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { MongoServerError, type Db } from 'mongodb'
 import { getDb } from '../db/mongo.js'
 import { COLLECTIONS } from '../db/schema.js'
-import {
+import { quizReview,
   toActivity,
   toAttempt,
   toCertificate,
@@ -259,5 +259,6 @@ export async function handleSubmitQuiz(request: Request) {
     await addActivity(db, userId, 'quiz', passed ? 'Quiz passed' : 'Quiz submitted', `${course.title} · ${score}%`, attempt.submittedAt),
   ]
   const issued = passed ? await certificateWithActivity(db, userId, courseId) : { certificate: null, activity: [] }
-  return json(200, { attempt: toAttempt(attempt), certificate: issued.certificate, activity: [...issued.activity, ...activity] })
+  // The answers and explanations are revealed only now, after the attempt is saved.
+  return json(200, { attempt: toAttempt(attempt), certificate: issued.certificate, activity: [...issued.activity, ...activity], review: quizReview(quiz) })
 }

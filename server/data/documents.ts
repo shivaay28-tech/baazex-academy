@@ -207,6 +207,25 @@ export function toQuiz(doc: QuizDoc) {
   }
 }
 
+/**
+ * A quiz as students see it before they answer: no correct answers and no explanations.
+ * They are sent back with the result (see handleSubmitQuiz). Admins still receive the full quiz.
+ */
+export function toPublicQuiz(doc: QuizDoc) {
+  const quiz = toQuiz(doc)
+  return {
+    ...quiz,
+    questions: quiz.questions.map((question) => ({ ...question, correctOptionId: '', explanation: '' })),
+  }
+}
+
+export function quizReview(doc: QuizDoc) {
+  return (Array.isArray(doc.questions) ? doc.questions : []).map((question) => {
+    const item = question as { id?: unknown; correctOptionId?: unknown; explanation?: unknown }
+    return { id: String(item.id ?? ''), correctOptionId: String(item.correctOptionId ?? ''), explanation: String(item.explanation ?? '') }
+  })
+}
+
 export const toEnrollment = (doc: EnrollmentDoc) => ({
   userId: doc.userId,
   courseId: doc.courseId,
