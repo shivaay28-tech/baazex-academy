@@ -68,7 +68,7 @@ describe('backup and restore', { skip: !testUri && 'MONGODB_TEST_URI not set' },
     assert.equal(u1?.fullName, 'Zoë Ünïcode 学生')
     assert.equal(u1?.avatar, null)
     assert.equal(u1?.mobile, '')
-    assert.equal((u1?.createdAt as Date).toISOString(), '2026-01-02T03:04:05.678Z')
+    assert.equal(u1 && (u1.createdAt as Date).toISOString(), '2026-01-02T03:04:05.678Z')
   })
 
   it('refuses to restore into a database that holds data', async () => {
