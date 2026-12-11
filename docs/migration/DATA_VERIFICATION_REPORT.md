@@ -59,3 +59,25 @@ Approved by the user. The practice database in Atlas staging was backed up first
   - all 16 password hashes are intact bcrypt hashes, identical to Supabase
   - all 16 emails are confirmed
 - Supabase was only read.
+
+## SigmaFX Academy: practice copy into Atlas staging (11 December 2026)
+
+Source: SigmaFX Academy Supabase (read-only). Target: practice database `sigma_fx` on the Atlas staging cluster. The Supabase backup was restore-tested beforehand (all 13 tables identical).
+
+| Supabase table | MongoDB collection | Supabase | MongoDB | Missing | Duplicates | Mismatches | Extras | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| auth.users | authUsers | 4 | 4 | 0 | 0 | 0 | 0 | PASS |
+| profiles | users | 4 | 4 | 0 | 0 | 0 | 0 | PASS |
+| categories | categories | 8 | 8 | 0 | 0 | 0 | 0 | PASS |
+| courses | courses | 11 | 11 | 0 | 0 | 0 | 0 | PASS |
+| quizzes | quizzes | 11 | 11 | 0 | 0 | 0 | 0 | PASS |
+| enrollments | enrollments | 2 | 2 | 0 | 0 | 0 | 0 | PASS |
+| lesson_progress | lessonProgress | 3 | 3 | 0 | 0 | 0 | 0 | PASS |
+| lesson_notes | lessonNotes | 3 | 3 | 0 | 0 | 0 | 0 | PASS |
+| quiz_attempts | quizAttempts | 0 | 0 | 0 | 0 | 0 | 0 | PASS |
+| certificates | certificates | 0 | 0 | 0 | 0 | 0 | 0 | PASS |
+| activity | activity | 5 | 5 | 0 | 0 | 0 | 0 | PASS |
+| deposits | deposits | 0 | 0 | 0 | 0 | 0 | 0 | PASS |
+
+- Dry run first: 51 records, 0 conflicts, 0 failed. Then the copy: the same counts.
+- 40 timestamps had digits below a millisecond (login and course dates). They are kept to the millisecond, as for Baazex.
