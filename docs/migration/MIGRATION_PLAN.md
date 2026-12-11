@@ -36,6 +36,8 @@ Each academy gets its own database (for example `trading_king`, `sigma_fx`) and 
 
 ### 2.3 Keep Supabase Auth for login (for now)
 
+> **Update, 11 December 2026:** the lead decided to **move logins to MongoDB as well**. This is now built, with its own on/off switch (`AUTH_BACKEND` / `VITE_AUTH_BACKEND`). Logins can move in the same window as the data or later. Everyone keeps their password, because the existing bcrypt hashes are copied, but everyone signs in once more after the switch. Sending emails needs an email provider (still to be chosen). The text below explains the original reasoning.
+
 MongoDB is a database. It does not send password-reset emails, confirm email addresses or manage sessions. Supabase Auth already does all of that, and it is separate from the Supabase database tables.
 
 - **Keeping it:** nobody has to reset a password, nobody gets signed out, and the sign-in, register and reset pages keep working unchanged. The new backend verifies the Supabase login token on every request.
@@ -159,7 +161,7 @@ While these are empty, the app behaves exactly as today (Supabase), and the Mong
 | 5 | Schema mapping | **Completed** (`DATABASE_MAPPING.md`); to be checked against the live database in Phase 4 |
 | 6 | Secure MongoDB setup | **Completed locally** (code + tests against local MongoDB). Atlas staging connection pending (blocker 4) |
 | 7 | Migration script | **Verified**: Baazex Academy practice copy into Atlas staging passed |
-| 8 | Authentication | Pending (plan: keep Supabase Auth) |
+| 8 | Authentication | **Built and tested locally** (lead decided to move logins to MongoDB). Behind `AUTH_BACKEND` / `VITE_AUTH_BACKEND`. Email provider to be chosen |
 | 9 | Storage and other services | Pending (audit: nothing to move) |
 | 10 | Codebase update | **Completed** behind a switch (`DATA_BACKEND` / `VITE_DATA_BACKEND`); browser test with real logins needs a staging Supabase project |
 | 11 | Performance and security | **Security review written** (`SECURITY_REVIEW.md`); performance/load test pending |

@@ -95,6 +95,14 @@ npm run db:copy-back -- apply --env-file <env> --report-dir <reports> --confirm 
 - Find and fix the cause on the migration branch and test it again on staging.
 - Re-run the migration from the start for that academy before trying the switch again. The tool can safely be re-run.
 
+## 6b. Logins after a rollback (only if logins had moved to MongoDB)
+
+- The copy back also writes **login accounts** back to Supabase: new accounts, changed passwords and confirmed emails. Passwords are stored as the same kind of hash Supabase uses, so everyone keeps the password they have now.
+- New accounts get the "email" sign-in record that Supabase needs.
+- Everyone has to **sign in once more** after the rollback, because sign-in passes from MongoDB are not valid in Supabase.
+- When switching back, also set `AUTH_BACKEND` and `VITE_AUTH_BACKEND` back to empty in Vercel.
+- To check before go-live: Supabase must allow the tool to write its login table. This is checked in the staging rehearsal. If Supabase refuses, the tool changes nothing, because everything happens in one step.
+
 ## 7. What a rollback does **not** do
 
 - It does not change anyone's password or sign anyone out.

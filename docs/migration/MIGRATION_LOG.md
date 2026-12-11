@@ -114,3 +114,13 @@ A dated record of every migration step. No credentials or personal data belong h
 - Dry run, then the copy: 77 records copied, 0 conflicts, 0 failed. 43 timestamps had sub-millisecond digits (listed in the private precision report).
 - Verification: every table PASS, deposit totals equal (USD 257). Results in `DATA_VERIFICATION_REPORT.md`.
 - Supabase was only read. The live website is unchanged.
+
+## 2026-12-11: Logins moved to MongoDB (built and tested locally)
+
+- The lead decided to move logins from Supabase to MongoDB as well.
+- Built behind its own switch (`AUTH_BACKEND` / `VITE_AUTH_BACKEND`): sign-up with email confirmation, sign-in, sign-out, forgot/reset/change password, admin-created students. Pages and messages look the same.
+- New collections: `authUsers`, `authSessions`, `authTokens`, `authThrottle`. Created in Atlas staging `baazex_staging` with `npm run db:setup`.
+- The copy tool now also copies Supabase's login table (`auth.users` → `authUsers`), keeping each password hash. The copy-back tool writes login accounts back for a rollback.
+- Tests: 75 of 75 pass. Checked by hand on the local app with a local test mailbox: sign-up, confirmation email, sign-in and sign-out all work.
+- **Read-only trial against Baazex Supabase** (`migrate --dry-run --tables auth.users`): 16 of 16 login accounts can be moved, 0 refused, nothing written. 61 timestamps have sub-millisecond digits (same decision as before).
+- Nothing pushed to GitHub, Vercel unchanged, nothing in Supabase changed.

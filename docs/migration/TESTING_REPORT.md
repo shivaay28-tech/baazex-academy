@@ -19,7 +19,13 @@ Integration tests need two disposable local databases (Docker). Without them the
 
 The Postgres test runs the real `supabase/schema.sql` on top of small stand-ins for Supabase's `auth` and `storage` schemas (`tests/fixtures/fake-supabase.sql`), filled with made-up records (`tests/fixtures/sample-data.sql`).
 
-## Results: 60 of 60 passed, 0 skipped
+## Results: 75 of 75 passed, 0 skipped
+
+### MongoDB logins (`tests/server/login.test.ts`): 13 passed (added 11 December 2026)
+Refused while the switch is off · sign-up needs the emailed link, then signs in and reaches the data API · links use the configured address and work once · only hashes of links and passwords are stored · same answer for an email that already has an account · wrong password and unknown email look the same · "stay signed in" token changes on every use and the old one is refused · sign-out stops both tokens at once · forged, altered, expired and unsigned passes refused · forgot password (same answer for unknown emails, single-use link, other devices signed out) · change password (checks the current one, keeps this device, signs out others) · a password hash copied from Supabase signs in without a new password · repeated guessing is slowed down · an admin-created student can sign in at once · with email confirmation off, sign-up signs in at once.
+
+### Login copy (in `migration.test.ts` and `copyback.test.ts`)
+Login accounts copied with their exact password hash; Supabase-internal values not copied; accounts using phone, Google or a ban are reported and not copied · copy back writes new accounts and changed passwords to Supabase's login table, adds the sign-in record Supabase needs, and leaves Supabase-only columns untouched.
 
 ### Database connection (`tests/server/db.test.ts`): 14 passed
 TLS required outside local development · bad settings rejected · passwords removed from messages · health check · schema setup is safe to repeat · validation rejects bad documents · exact money values · unique rules · transactions · outage returns a clean 503 without connection details · fail-fast after an outage.

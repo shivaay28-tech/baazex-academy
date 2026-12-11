@@ -66,6 +66,23 @@ The connection string is **server-only**. Never give it a `VITE_` prefix, becaus
 | `MONGODB_MAX_POOL_SIZE` | `3` on free clusters (default `10`) | Same |
 | `MONGODB_MONITOR` | `0` or `1` (optional; logs slow or failed database commands) | Same |
 
+### Login variables (only when logins move to MongoDB)
+
+All of these are **server-only** except `VITE_AUTH_BACKEND`, which is just an on/off switch.
+
+| Variable | Example | What it is |
+| --- | --- | --- |
+| `AUTH_BACKEND` | `mongodb` | Turns on MongoDB logins on the server. Needs `DATA_BACKEND=mongodb` too |
+| `VITE_AUTH_BACKEND` | `mongodb` | Same switch for the website. Must match `AUTH_BACKEND` |
+| `AUTH_JWT_SECRET` | a long random value (at least 32 characters; 48+ recommended) | Signs the one-hour sign-in pass. **Different for every academy.** Changing it signs everyone out |
+| `AUTH_SITE_URL` | `https://academy.example.com` | The academy's own address. Links in emails always use this, never an address taken from the request |
+| `AUTH_EMAIL_CONFIRMATION` | leave empty (on) or `off` | Whether new students must click the email link before signing in. Supabase had it on |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | from the email provider | Where the sign-in emails are sent from. Any standard SMTP provider works |
+| `SMTP_SECURE` | `true` for port 465, otherwise leave empty | Encrypted connection from the start |
+| `MAIL_FROM` | `Academy Name <no-reply@academy.example.com>` | The sender shown to students. The domain must be verified with the email provider |
+
+To make a random secret on your computer: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. Put it straight into Vercel or your private settings file. Never paste it into chat, documents or Git.
+
 For local development, put the same variables in `.env.local` (Git already ignores it) and point them at the **staging** cluster or a local Docker database, never production.
 
 The app **refuses to start the database connection** if the string doesn't use TLS (`mongodb+srv://` or `tls=true`). The only exception is a database on your own machine during development.

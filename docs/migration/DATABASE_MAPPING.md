@@ -171,10 +171,30 @@ Written only by the server, as a side-effect of real actions.
 
 **Fix:** recording a deposit and adding the credit happen in **one transaction**, so either both happen or neither does.
 
+## 11b. `auth.users` (Supabase's login table) → `authUsers`
+
+Added when the lead decided to move logins to MongoDB too (11 December 2026).
+
+| Supabase column | MongoDB field | Notes |
+| --- | --- | --- |
+| `id` | `_id` | Same UUID, so the profile and all progress still belong to the same person |
+| `email` | `email` | Unique. Must already be lower-case without spaces, otherwise the account is reported, not changed |
+| `encrypted_password` | `passwordHash` | The **bcrypt hash**, copied unchanged. Nobody can read a password from it, and everyone keeps their current password. Empty when the account has no password |
+| `email_confirmed_at` | `emailConfirmedAt` | `null` = not confirmed yet |
+| `raw_user_meta_data` | `metadata` | Name, mobile and country given at sign-up |
+| `created_at`, `updated_at`, `last_sign_in_at` | `createdAt`, `updatedAt`, `lastSignInAt` | Milliseconds kept; extra digits are listed in the report, as for other tables |
+
+**Checked, not copied:** `phone`, `banned_until`, `deleted_at`, `is_sso_user`, `is_anonymous`, `raw_app_meta_data`. An account that signs in by phone, Google or single sign-on, or is banned or deleted, **stops the copy for that account** with a clear reason. It is never skipped quietly.
+
+**Supabase-internal columns, not copied:** pending confirmation and reset tokens, pending email changes, `aud`, `role`, `instance_id` and similar. They hold no academy data. Effect: an unused confirmation or reset link from before the switch stops working, and the student asks for a new one.
+
 ## 12. New collections (not in Supabase)
 
 | Collection | Purpose |
 | --- | --- |
+| `authSessions` | One record per signed-in device. Holds only a **one-way hash** of the "stay signed in" token. Removed automatically 30 days after last use |
+| `authTokens` | Email links (confirm email, reset password). Only a hash is stored. Each link works once and expires (24 hours / 1 hour) |
+| `authThrottle` | Counters that slow down password guessing and email flooding. Expire automatically |
 | `engineUsage` | **Security fix (approved):** server-side AI question limits. Signed-in users' counts stay in `users.questionsUsed`. Signed-out guests are tracked by a one-way hash of their network address (never the address itself), with an automatic expiry |
 | `_migrationRuns` | Migration checkpoints, counts and checksums. No personal data |
 

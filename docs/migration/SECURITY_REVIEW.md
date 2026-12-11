@@ -33,6 +33,17 @@ This document contains no passwords, keys, connection strings or personal data.
 
 Fixes 1–4 and 6 take effect only once an academy is switched to MongoDB. Until then, the academy still runs on Supabase with the old behaviour.
 
+## 2b. How MongoDB logins are protected (built 11 December 2026)
+
+- **Passwords** are stored only as **bcrypt** hashes, the same method Supabase uses. Nobody, including admins and us, can read a password.
+- **Sign-in passes:**
+  - The short pass lasts 1 hour and is signed with a server-only secret.
+  - The "stay signed in" token is a long random value. Only its one-way hash is stored, and it changes every time it is used.
+  - Signing out, or resetting a password, ends the session on the server.
+- **Email links** (confirm and reset) work once, expire after 24 hours / 1 hour, and only their hash is stored. They always point at the academy's configured address (`AUTH_SITE_URL`), never at an address taken from the request, so they can't be redirected to a fake site.
+- **No account fishing:** "forgot password" and sign-up give the same answer whether or not an email has an account, and a wrong password and an unknown email look the same.
+- **Tampered passes are refused:** forged, altered, expired or "no-signature" passes are all rejected (tested).
+
 ## 3. Risks that remain
 
 | # | Risk | Severity | Recommendation |
@@ -46,6 +57,9 @@ Fixes 1–4 and 6 take effect only once an academy is switched to MongoDB. Until
 | R7 | **A library warning** (`npm audit`): 2 "high" warnings in React Router. They concern server-side page rendering, which this app does not use. This was true before the migration. | Low | Update React Router in a separate, tested change. |
 | R8 | **During and after the move, student data lives in two places** (Supabase and MongoDB). | Low | Keep Supabase access limited to the people who need it. Remove the old Supabase data only with separate approval, after the agreed waiting period (see `ROLLBACK_GUIDE.md`). |
 | R9 | **A free-plan Supabase project pauses after a week without activity**, which would stop all logins. | Medium (if on free plan) | Check each live academy's Supabase plan before go-live. |
+| R11 | **Login secrets.** Anyone who has `AUTH_JWT_SECRET` could create sign-in passes for any account. | High if leaked | Server-only, long and random, different per academy, never in Git or chat. If it leaks, change it: everyone is signed out at once. |
+| R12 | **Password guessing.** | Low | Built-in limits: 10 sign-in attempts per email and 50 per network address every 15 minutes, plus limits on sign-up, reset and change-password. Add the Vercel Firewall limits (R2) as well. |
+| R13 | **Emails can be forged or land in spam** if the sending domain isn't verified. | Medium | Verify the sending domain with the email provider (SPF and DKIM records) before go-live. Test that confirm and reset emails arrive. |
 | R10 | **The free Atlas tier has no dependable automatic backups and no uptime guarantee.** | Medium | Our own daily backups, checked and test-restored monthly (`MONGODB_SETUP.md`, section 9). Store them encrypted, outside the project, with a second copy elsewhere. Upgrade an academy if it needs an uptime guarantee. |
 
 ## 4. Secrets checklist for go-live

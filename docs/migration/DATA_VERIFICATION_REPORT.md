@@ -33,3 +33,13 @@ Before copying: a full Supabase backup was taken and restore-tested (all 13 tabl
 **Timestamp precision:** 43 timestamps had digits finer than a millisecond (profiles created 16, courses created and updated 22, deposits created 5). MongoDB stores milliseconds. The exact originals are in the Supabase backup and listed in the private `precision.jsonl` report. Whether this is acceptable is still an open decision (see `MIGRATION_PLAN.md`, section 7, item 6).
 
 **Result:** practice copy **verified, with zero data loss** at the millisecond level. This is not the final migration. The final copy happens during the maintenance window and is checked again the same way (`DEPLOYMENT_GUIDE.md`, section 5).
+
+## Baazex Academy: login accounts, read-only trial (11 December 2026)
+
+| Supabase table | MongoDB collection | Accounts read | Could be copied | Refused | Written |
+| --- | --- | --- | --- | --- | --- |
+| auth.users | authUsers | 16 | 16 | 0 | 0 (trial only) |
+
+- Every account uses email and password. None uses a phone, Google or single sign-on, and none is banned or deleted.
+- 61 timestamps (created, updated, email confirmed, last sign-in) have digits below a millisecond. They are kept to the millisecond, as with the other tables.
+- **This is not yet a verified copy.** The real copy and its field-by-field check are the next step.
