@@ -10,6 +10,8 @@ Move the **data** to **MongoDB Atlas** and **keep Supabase Auth for login for no
 
 ## 2. Decisions and reasons
 
+> **Update 2026-12-11: the lead chose the free Atlas tier.** Each academy gets its own Atlas project with one free cluster (Atlas allows one free cluster per project). The free tier has no dependable automatic backups, so the academy's own daily backup tool (`npm run db:backup`) replaces Atlas backups. Limits and how they're handled are in `MONGODB_SETUP.md`, section 1. The comparison below is kept for reference, for when an academy outgrows the free tier.
+
 ### 2.1 MongoDB Atlas, not self-hosted
 
 | | Atlas (recommended) | Self-hosted |
@@ -141,7 +143,7 @@ While these are empty, the app behaves exactly as today (Supabase), and the Mong
 | 1 | ~~Approve the architecture~~ | **Approved 2026-12-11** |
 | 2 | **Which academies are live** with real students, and which one to migrate first | Suggest a low-traffic academy as the pilot |
 | 3 | **Supabase database connection string** (Dashboard → Connect → "Session pooler" or direct) for the pilot academy, saved by you in a file **outside this project folder**, e.g. `D:\baazex-migration-secrets\<academy>.env` | Required for the backup (Phase 4) and the data inventory. Never paste it in chat and never commit it |
-| 4 | **A MongoDB Atlas account** with a staging cluster (free M0 is fine to start), and later the production tier you choose | I can't create accounts for you |
+| 4 | **A MongoDB Atlas account**: **free tier approved by the lead (2026-12-11)**, one project and free cluster per academy plus one for staging | I can't create accounts for you |
 | 5 | ~~Fix the security issues~~ | **Approved 2026-12-11**: server-side quiz grading and certificate issuing; server-side AI credit checks |
 | 6 | **Timestamp precision** (section 2.6): accept millisecond dates, with exact originals kept in the backup? | Affects the "zero mismatch" verification rule |
 | 7 | **Backup storage location** outside the project folder, e.g. `D:\baazex-migration-backups\` | Backups contain personal data and password hashes |

@@ -46,6 +46,7 @@ Fixes 1–4 and 6 take effect only once an academy is switched to MongoDB. Until
 | R7 | **A library warning** (`npm audit`): 2 "high" warnings in React Router. They concern server-side page rendering, which this app does not use. This was true before the migration. | Low | Update React Router in a separate, tested change. |
 | R8 | **During and after the move, student data lives in two places** (Supabase and MongoDB). | Low | Keep Supabase access limited to the people who need it. Remove the old Supabase data only with separate approval, after the agreed waiting period (see `ROLLBACK_GUIDE.md`). |
 | R9 | **A free-plan Supabase project pauses after a week without activity**, which would stop all logins. | Medium (if on free plan) | Check each live academy's Supabase plan before go-live. |
+| R10 | **The free Atlas tier has no dependable automatic backups and no uptime guarantee.** | Medium | Our own daily backups, checked and test-restored monthly (`MONGODB_SETUP.md`, section 9). Store them encrypted, outside the project, with a second copy elsewhere. Upgrade an academy if it needs an uptime guarantee. |
 
 ## 4. Secrets checklist for go-live
 

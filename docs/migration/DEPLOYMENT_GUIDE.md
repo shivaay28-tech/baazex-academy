@@ -13,7 +13,8 @@ No passwords, keys or connection strings belong in this document, in chat, or in
 All of these must be ticked before the first academy is switched.
 
 **Decisions**
-- [ ] The lead approves **MongoDB Atlas** and the cluster size (see `MIGRATION_PLAN.md`, section 2.1).
+- [x] The lead approved **MongoDB Atlas, free tier** (2026-12-11). One Atlas project and free cluster per academy (see `MONGODB_SETUP.md`).
+- [ ] **Daily backups** are scheduled for the academy, and one backup has been restored successfully as a test (see `MONGODB_SETUP.md`, section 9).
 - [ ] The **pilot academy** is chosen.
 - [ ] Decisions on quiz answers (R1), guest AI limit (R3) and timestamp precision are made (see `SECURITY_REVIEW.md` and `MIGRATION_PLAN.md`, section 7).
 
@@ -80,9 +81,10 @@ Suggested time: the academy's quietest hour. Expected length: 15–30 minutes.
 4. Admins must **not** record deposits or create students during the window.
 
 **c. Final copy and check:**
-1. `npm run db:migrate -- migrate --update-changed --env-file <env> --report-dir <reports>` (copies anything that changed since the day before)
-2. `npm run db:migrate -- verify --delete-extras --env-file <env> --report-dir <reports>` (removes MongoDB records that were deleted in Supabase since then)
-3. `npm run db:migrate -- verify --env-file <env> --report-dir <reports>` must show **all zeros** and equal money totals.
+1. Back up the copy made the day before: `npm run db:backup -- backup --env-file <env> --backup-dir <backups>`.
+2. `npm run db:migrate -- migrate --update-changed --env-file <env> --report-dir <reports>` (copies anything that changed since the day before)
+3. `npm run db:migrate -- verify --delete-extras --env-file <env> --report-dir <reports>` (removes MongoDB records that were deleted in Supabase since then)
+4. `npm run db:migrate -- verify --env-file <env> --report-dir <reports>` must show **all zeros** and equal money totals.
 
 **Do not continue if the check is not clean.** Undo the freeze (step e) and investigate. Nothing has changed for students.
 
@@ -91,6 +93,7 @@ Suggested time: the academy's quietest hour. Expected length: 15–30 minutes.
    - `MONGODB_URI` = production connection string for this academy's user
    - `MONGODB_DB_NAME` = the academy's database name
    - `ENGINE_USAGE_SALT` = a long random value
+   - `MONGODB_MAX_POOL_SIZE` = `3` (free tier)
    - `DATA_BACKEND` = `mongodb`
    - `VITE_DATA_BACKEND` = `mongodb`
 2. Deploy the approved code to production. The migration branch must be merged into `main` first, which needs separate approval.
@@ -104,6 +107,7 @@ Suggested time: the academy's quietest hour. Expected length: 15–30 minutes.
 
 ## 6. After go-live
 
+- **Backups:** the first scheduled daily backup runs that night; check it the next morning with `npm run db:backup -- check`.
 - **First 24 hours:** watch Vercel logs (lines starting `[mongo]` or `[data]`) and Atlas alerts. If something serious happens, follow `ROLLBACK_GUIDE.md`.
 - **First week:** compare the number of new enrolments, quiz attempts and deposits with a normal week.
 - **Clean-up:** delete the migration database user and remove your computer's address from Atlas Network Access.

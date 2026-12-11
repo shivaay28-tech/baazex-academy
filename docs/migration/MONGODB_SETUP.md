@@ -2,14 +2,26 @@
 
 How to create the MongoDB databases for the academies and connect the app to them securely. Nothing in this guide deletes or changes Supabase.
 
-## 1. Create the Atlas project and clusters
+## 1. Create the Atlas projects and free clusters
 
-1. Sign in at [cloud.mongodb.com](https://cloud.mongodb.com) and create an **Organization** (e.g. "Baazex") and a **Project** (e.g. "Academies").
-2. Create a **staging** cluster: tier **M0 (free)** or **Flex**. Choose **AWS, us-east-1 (N. Virginia)**, the region closest to Vercel's default function region.
-3. Later, after the plan is tested: create the **production** cluster. **M10** is recommended (point-in-time restore); Flex is the budget option. Same region.
-4. Production cluster settings:
-   - **Backup:** turn on Cloud Backup and **Continuous Cloud Backup** (point-in-time restore).
-   - **Termination protection:** on.
+**Decision (2026-12-11): use the free Atlas tier.** Atlas allows **one free cluster per project**, so each academy gets its **own Atlas project** with its own free cluster. This also keeps academies fully separate.
+
+1. Sign in at [cloud.mongodb.com](https://cloud.mongodb.com) and create an **Organization** (e.g. "Baazex").
+2. For each academy, create a **Project** (e.g. "Trading King") and in it a **Free** cluster. Choose **AWS, us-east-1 (N. Virginia)**, the region closest to Vercel's default function region.
+3. For testing, create one more project ("Staging") with its own free cluster.
+
+### Limits of the free tier, and how we handle them
+
+| Limit | What it means | How we handle it |
+| --- | --- | --- |
+| **No dependable automatic backups** | If data were lost in Atlas, Atlas could not bring it back | **Our own daily backups** with `npm run db:backup` (section 9), checked and test-restored |
+| **512 MB of storage** per cluster | Enough for thousands of students; an academy that outgrows it must upgrade | The inventory (Phase 4) shows each academy's size; check storage in Atlas monthly. Atlas stops writes when full, so watch the alert |
+| **About 100 operations per second** | Fine for a small academy; very busy moments may slow down | Watch response times after go-live; upgrade the busiest academy if needed |
+| **500 connections** | Many Vercel servers at once could use them up | Set `MONGODB_MAX_POOL_SIZE=3` on free clusters |
+| **May pause after 30+ days without activity** | Only a risk for an academy with no visitors | Live academies are used every day; the staging cluster may pause, and can be resumed in Atlas |
+| **No uptime guarantee (SLA)** | Rare outages are possible | Supabase stays as a fallback during the waiting period (`ROLLBACK_GUIDE.md`) |
+
+Upgrading an academy later (to Flex or M10) is done in Atlas in a few clicks, without moving data.
 
 ## 2. Database users (least privilege)
 
@@ -51,7 +63,7 @@ The connection string is **server-only**. Never give it a `VITE_` prefix, becaus
 | --- | --- | --- |
 | `MONGODB_URI` | `mongodb+srv://<user>:<password>@<cluster-host>/?retryWrites=true&w=majority` | Vercel → Project → Settings → Environment Variables. **Production** gets the production cluster; **Preview** and **Development** get staging |
 | `MONGODB_DB_NAME` | `trading_king` | Same |
-| `MONGODB_MAX_POOL_SIZE` | `10` (optional) | Same |
+| `MONGODB_MAX_POOL_SIZE` | `3` on free clusters (default `10`) | Same |
 | `MONGODB_MONITOR` | `0` or `1` (optional; logs slow or failed database commands) | Same |
 
 For local development, put the same variables in `.env.local` (Git already ignores it) and point them at the **staging** cluster or a local Docker database, never production.
@@ -92,3 +104,24 @@ npm run test:server
 ```
 
 The tests create and drop their own temporary database.
+
+## 9. Backups (required on the free tier)
+
+The free tier has no dependable automatic backups, so we make our own. A backup is a copy of every record in the academy's database, saved as files with exact types (dates, money, numbers) and a checksum for each file.
+
+```
+npm run db:backup -- backup  --env-file <settings file> --backup-dir <backups folder>
+npm run db:backup -- check   --backup <one backup folder>
+npm run db:backup -- restore --env-file <settings file> --backup <one backup folder> --target-db <new empty database>
+```
+
+- **backup** reads every collection at one consistent moment and checks the result straight away.
+- **check** proves a backup is complete and unchanged. Run it before relying on a backup.
+- **restore** only writes into an **empty** database and refuses otherwise, so it can never overwrite live data. Afterwards it compares every record with the backup.
+- The settings file and the backups folder must be **outside the project folder** (the tool refuses otherwise). Backups contain personal data: never put them in Git, chat or email.
+
+**Schedule (decision needed):** run a backup **at least once a day** for each live academy, and keep the last 30 days. Options: Windows Task Scheduler on an always-on office computer, or a scheduled job on a server. Keep a second copy on a separate encrypted drive or private cloud storage.
+
+**Restore test:** once a month, restore the latest backup into a new empty database (for example `<academy>_restore_test`), confirm it says "identical to the backup", then delete that test database.
+
+To recover after a real loss: restore the latest backup into a new empty database, check it, then point the academy's `MONGODB_DB_NAME` to it (this needs approval).

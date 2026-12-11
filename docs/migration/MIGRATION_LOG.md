@@ -67,3 +67,10 @@ A dated record of every migration step. No credentials or personal data belong h
 - Written: `SECURITY_REVIEW.md`, `ROLLBACK_GUIDE.md`, `DEPLOYMENT_GUIDE.md`.
 - Found while writing the rollback guide: a "copy back" tool (MongoDB to Supabase) is needed so a rollback after go-live loses no new data. Added as a go-live requirement.
 - No live database touched. Nothing merged into `main`.
+
+## 2026-12-11: Free Atlas tier chosen; backup tool added
+
+- The lead chose the **free MongoDB Atlas tier**. Atlas allows one free cluster per project, so each academy gets its own Atlas project.
+- The free tier has no dependable automatic backups, so a backup tool was added (`npm run db:backup`: backup, check, restore). Restore only writes into an empty database. 4 new tests passed (54 in total). It was also run by hand on the local test database: 56 records backed up and restored identically.
+- Guides updated: `MONGODB_SETUP.md` (free-tier limits, one project per academy, backups), `MIGRATION_PLAN.md`, `DEPLOYMENT_GUIDE.md`, `ROLLBACK_GUIDE.md`, `SECURITY_REVIEW.md` (R10), `TESTING_REPORT.md`.
+- Decision needed: where daily backups run and where they are stored.

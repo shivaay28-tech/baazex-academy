@@ -19,7 +19,7 @@ Integration tests need two disposable local databases (Docker). Without them the
 
 The Postgres test runs the real `supabase/schema.sql` on top of small stand-ins for Supabase's `auth` and `storage` schemas (`tests/fixtures/fake-supabase.sql`), filled with made-up records (`tests/fixtures/sample-data.sql`).
 
-## Results: 50 of 50 passed, 0 skipped
+## Results: 54 of 54 passed, 0 skipped
 
 ### Database connection (`tests/server/db.test.ts`): 14 passed
 TLS required outside local development · bad settings rejected · passwords removed from messages · health check · schema setup is safe to repeat · validation rejects bad documents · exact money values · unique rules · transactions · outage returns a clean 503 without connection details · fail-fast after an outage.
@@ -63,6 +63,16 @@ TLS required outside local development · bad settings rejected · passwords rem
 
 The command-line tool was also run by hand (inventory → migrate → verify, verification passed), and it refused a report folder inside the project.
 
+### Backup tool (`tests/server/backup.test.ts`): 4 passed
+| Area | Checked |
+| --- | --- |
+| Complete | Every collection backed up with the right count, including an empty one and 1,203 records in batches |
+| Exact | After restore, every record identical; money, dates, large integers, whole-number decimals, Unicode, nulls and empty text kept exactly |
+| Safe | Refuses to restore into a database that holds data; nothing written |
+| Damage found | A changed file, a shortened file and a missing manifest are all detected, and a damaged backup is not restored |
+
+Also run by hand on the local test database: backup (one consistent moment) → check → restore into an empty database: 56 records, identical. Restoring over the live test database was refused.
+
 ## Other checks
 
 | Check | Result |
@@ -101,4 +111,4 @@ Not checked by hand yet: notes, profile edits, password reset email, deposits pa
 | AI chat on Vercel's Node runtime (moved from Edge), including streamed replies | A Vercel Preview deployment |
 | `/api/data/*` routing through `vercel.json` on Vercel | A Vercel Preview deployment |
 | Performance before and after | Phase 11 |
-| Backup restore | Phase 4 |
+| Supabase backup and restore test (real data) | Phase 4, blocker 3 |

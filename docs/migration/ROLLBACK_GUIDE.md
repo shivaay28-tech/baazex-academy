@@ -12,6 +12,7 @@ This guide explains how to put an academy back on Supabase if something goes wro
 - **Logins never move.** Supabase still handles sign-in before and after the switch, so nobody's password or session is affected by a rollback.
 - **The app code supports both databases.** Which one an academy uses is controlled by two settings, not by different code.
 - **A full Supabase backup** is taken and test-restored before the switch (Phase 4). It is the last line of defence.
+- **Daily MongoDB backups** (our own tool, because the free Atlas tier has none) can rebuild the MongoDB data into a new, empty database if it is ever damaged, without switching back to Supabase. See `MONGODB_SETUP.md`, section 9.
 - **Git:** the code before the migration is commit `af79f1c` on `main`. Nothing on the migration branch reaches `main` without approval.
 
 ## 2. When to roll back

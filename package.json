@@ -11,7 +11,8 @@
     "db:setup": "tsx --env-file-if-exists=.env.local scripts/mongo-setup.ts",
     "typecheck:server": "tsc -p tsconfig.node.json --noEmit",
     "test:server": "tsx --test \"tests/server/**/*.test.ts\"",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:backup": "tsx scripts/mongo-backup.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",
