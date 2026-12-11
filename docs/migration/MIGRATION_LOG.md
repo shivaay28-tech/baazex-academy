@@ -180,3 +180,18 @@ A dated record of every migration step. No credentials or personal data belong h
 - Atlas user `baazex_staging_app` was given `readWrite` and `dbAdmin` on `sigma_fx`. `db:setup` created the collections and 26 indexes.
 - Dry run, then the copy: 51 records copied, 0 failed. `verify`: all 12 tables PASS, including the 4 login accounts. Details in `DATA_VERIFICATION_REPORT.md`.
 - Supabase was only read. The live SigmaFX Academy website is unchanged.
+
+## 2026-12-11: Niskam Academy, connection and read-only inventory (paused: extra payment feature)
+
+- Supabase project confirmed against the Niskam Academy website's Vercel settings. Nothing there uses the database password. Region: Singapore, Postgres 17.11.
+- The password was reset by the user and stored only in the private settings folder. The read-only connection passed with the certificate verified.
+- Inventory, read-only:
+  - 29 login accounts, all with a profile
+  - 8 categories, 11 courses, 11 quizzes
+  - 9 enrolments, 4 lesson progress records, 4 notes, 1 quiz attempt, 19 activity entries, 0 deposits
+  - no duplicates or orphans, no stored files
+- **Difference found:** Niskam has two tables the other academies don't have:
+  - `payment_requests` (0 records): students ask to pay by UPI, bank or crypto
+  - `payment_settings` (1 record): the academy's payment details and price
+- Neither the copy tool nor the MongoDB version of the app supports these yet. **Niskam can't move until they are added**, otherwise its payment settings would be lost and its payment page would stop working. Niskam's website code also differs from this project, so its code is needed to add them correctly.
+- Nothing in Supabase was changed.
