@@ -292,3 +292,11 @@ A dated record of every migration step. No credentials or personal data belong h
 - With the user's approval, an empty commit on Niskam's `main` made Vercel rebuild the live site with the Production MongoDB settings saved earlier (no Vercel login needed).
 - Checks on nishkamaiengine.com: data health OK, 11 courses and 11 quizzes from MongoDB with answers hidden, "Forgot password" answers "contact the academy admin". `verify` after the switch: all PASS.
 - Baazex, SigmaFX and Niskam now all run on the production MongoDB database. Supabase is unchanged and kept as the fallback until the user approves turning it off.
+
+## 2026-12-12: Database passwords changed (short outage)
+
+- Goal: replace the short, hand-typed database passwords with 16-character generated ones.
+- What happened: the new passwords were set on the users the live sites were using (instead of on new users), so all three sites could not reach the database for about 20 minutes (the data API answered "unavailable"; no data was written or lost during that time, because nothing could be saved).
+- Fix: the new passwords were kept (they are strong), each site's Production `MONGODB_URI` in Vercel was updated, and all three were redeployed (Baazex from this computer, SigmaFX and Niskam with an empty commit). All three back online and healthy; a manual backup run with the new passwords: all OK.
+- Private files on this computer updated; temporary copies deleted. The three extra Atlas users created during the attempt (`*_app_v2`) are not used and should be deleted.
+- Lesson for next time: change one site at a time, and update Vercel straight after the password change.
