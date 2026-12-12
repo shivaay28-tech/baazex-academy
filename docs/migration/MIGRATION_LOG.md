@@ -260,3 +260,11 @@ A dated record of every migration step. No credentials or personal data belong h
 - Niskam has 1 admin and 28 students; no superadmin accounts exist today.
 - Niskam runs locally from its own branch on port 5174 against the practice copy: the catalogue shows 11 courses, quiz answers are hidden, and sign-in gives the generic error for wrong details.
 - Supabase was only read. The live Niskam website is unchanged.
+
+## 2026-12-12: Production database created; daily backups scheduled
+
+- The user decided to skip the private online preview. The first online run will be the switch-over itself, with switch-back to Supabase ready.
+- New Atlas project "Academy Production", cluster `academy-production`: Free tier, AWS Singapore (ap-southeast-1). Network access 0.0.0.0/0 (Vercel has no fixed addresses); each database is protected by its own user and password.
+- One database user per academy (`baazex_prod_app`, `sigmafx_prod_app`, `niskam_prod_app`), each with `readWrite` and `dbAdmin` on its own database only. Checked: each user is refused by the other two databases. Passwords are kept only in private files outside the project.
+- `db:setup` created the collections and indexes in `baazex`, `sigma_fx` and `niskam` (Niskam with its two payment collections). No data copied yet.
+- Daily backups: Windows task "Academy MongoDB daily backup" runs at 9 PM (or as soon as the computer is on after that), backs up all three databases, checks each backup and keeps the newest 30 per academy. Backups and the log are outside the project. First run: all three OK.
