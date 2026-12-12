@@ -277,3 +277,11 @@ A dated record of every migration step. No credentials or personal data belong h
 - Supabase was only read and is kept unchanged as the fallback (switch back: remove the Production MongoDB settings in Vercel and redeploy).
 - Not merged into `main` yet (needs separate approval); the live deployment was made from the migration branch.
 - Niskam: production data copied and verified, Vercel settings saved, but the redeploy is waiting (the lead's authentication was needed). Its data must be re-checked with `migrate --update-changed` right before its switch.
+
+## 2026-12-12: SigmaFX switched to MongoDB (live)
+
+- SigmaFX's code (repository `sigma-fx-academy`) had been changed by hand since it was generated from Baazex. The MongoDB work was merged into it on its own branch, keeping its design and catalogue. SigmaFX-specific: the server counts 10 points per AI Engine question (50 to start), deposit messages use the SigmaFX name, and the catalogue step adds the built-in courses and replaces old forex rows, so stored quizzes match what students see (on screen this was already the case). Tests: 79 of 79 pass.
+- Final copy from live Supabase: 4 accounts, 4 profiles, 8 categories, 11 courses, 11 quizzes, 2 enrolments, 3 lesson progress, 3 notes, 5 activity entries; 0 failed. `verify`: all 12 tables PASS.
+- Then the catalogue step on the production database: 28 added (14 courses, 14 quizzes), 17 replaced. Merged into SigmaFX's `main` with the user's approval; Vercel deployed it with the Production MongoDB settings.
+- Checks on sigma-fx-academy.vercel.app: data health OK, 25 courses and 25 quizzes served from MongoDB with answers hidden, "Forgot password" answers "contact the academy admin". `verify` after the switch: every student table PASS (no changes in between); only categories, courses and quizzes differ, which is the expected result of the catalogue step.
+- Supabase was only read and is kept unchanged as the fallback.
