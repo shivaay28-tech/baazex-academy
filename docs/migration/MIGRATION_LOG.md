@@ -300,3 +300,12 @@ A dated record of every migration step. No credentials or personal data belong h
 - Fix: the new passwords were kept (they are strong), each site's Production `MONGODB_URI` in Vercel was updated, and all three were redeployed (Baazex from this computer, SigmaFX and Niskam with an empty commit). All three back online and healthy; a manual backup run with the new passwords: all OK.
 - Private files on this computer updated; temporary copies deleted. The three extra Atlas users created during the attempt (`*_app_v2`) are not used and should be deleted.
 - Lesson for next time: change one site at a time, and update Vercel straight after the password change.
+
+## 2026-12-12: Supabase turned off and deleted
+
+- Asked for by the lead. Checked first: no live page reads or writes Supabase, no stored record links to Supabase, and none of the three projects had any files in Supabase Storage. Admin sign-in was tested on all three live sites.
+- Final backups taken (read-only `pg_dump`, schemas `public`, `auth` and `storage`, certificate verified) and kept outside the project in the private backups folder, each with its size and SHA-256 recorded. Restore test into a throwaway database passed for all three (accounts, profiles and courses counted: Baazex 16/16/11, SigmaFX 4/4/11, Niskam 29/29/11).
+- Pausing was not possible: the organisation was on the Pro plan, and moving it to Free was refused because of Supabase's limit of two free projects per owner. With the user's go-ahead, the three Supabase projects were deleted by the user, one at a time (SigmaFX, Niskam, Baazex). After each deletion the live site was checked: data health OK, catalogue served, sign-in answering normally, admin pages working.
+- The Supabase subscription was then cancelled and the payment card removed by the user.
+- The extra Atlas users (`*_app_v2`) mentioned above were never created, so nothing needed deleting.
+- Still to do (separate approval): remove the old Supabase settings from Vercel and the unused Supabase code from the three academies.
