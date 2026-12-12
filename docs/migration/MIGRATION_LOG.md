@@ -285,3 +285,10 @@ A dated record of every migration step. No credentials or personal data belong h
 - Then the catalogue step on the production database: 28 added (14 courses, 14 quizzes), 17 replaced. Merged into SigmaFX's `main` with the user's approval; Vercel deployed it with the Production MongoDB settings.
 - Checks on sigma-fx-academy.vercel.app: data health OK, 25 courses and 25 quizzes served from MongoDB with answers hidden, "Forgot password" answers "contact the academy admin". `verify` after the switch: every student table PASS (no changes in between); only categories, courses and quizzes differ, which is the expected result of the catalogue step.
 - Supabase was only read and is kept unchanged as the fallback.
+
+## 2026-12-12: Niskam switched to MongoDB (live) — all three academies moved
+
+- Catch-up copy (`migrate --update-changed`): nothing had changed since the morning copy; `verify`: all 14 tables PASS.
+- With the user's approval, an empty commit on Niskam's `main` made Vercel rebuild the live site with the Production MongoDB settings saved earlier (no Vercel login needed).
+- Checks on nishkamaiengine.com: data health OK, 11 courses and 11 quizzes from MongoDB with answers hidden, "Forgot password" answers "contact the academy admin". `verify` after the switch: all PASS.
+- Baazex, SigmaFX and Niskam now all run on the production MongoDB database. Supabase is unchanged and kept as the fallback until the user approves turning it off.
