@@ -268,3 +268,12 @@ A dated record of every migration step. No credentials or personal data belong h
 - One database user per academy (`baazex_prod_app`, `sigmafx_prod_app`, `niskam_prod_app`), each with `readWrite` and `dbAdmin` on its own database only. Checked: each user is refused by the other two databases. Passwords are kept only in private files outside the project.
 - `db:setup` created the collections and indexes in `baazex`, `sigma_fx` and `niskam` (Niskam with its two payment collections). No data copied yet.
 - Daily backups: Windows task "Academy MongoDB daily backup" runs at 9 PM (or as soon as the computer is on after that), backs up all three databases, checks each backup and keeps the newest 30 per academy. Backups and the log are outside the project. First run: all three OK.
+
+## 2026-12-12: Baazex switched to MongoDB (live)
+
+- Final copy from live Supabase to the production database: 16 accounts, 16 profiles, 8 categories, 11 courses, 11 quizzes, 8 enrolments, 3 lesson progress, 4 notes, 11 activity entries, 5 deposits; 0 failed. `verify`: all 12 tables PASS.
+- Production settings added in Vercel (Production only). Deployed from this computer with Vercel CLI; a new `.vercelignore` makes sure private settings files are never uploaded.
+- Checks on baazexacademy.com straight after: data health OK, catalogue served from MongoDB (11 courses, quiz answers hidden), sign-in answers with the generic message, "Forgot password" shows "contact the academy admin" (browser is on MongoDB sign-in). `verify` again after the switch: all PASS, so nothing changed in between.
+- Supabase was only read and is kept unchanged as the fallback (switch back: remove the Production MongoDB settings in Vercel and redeploy).
+- Not merged into `main` yet (needs separate approval); the live deployment was made from the migration branch.
+- Niskam: production data copied and verified, Vercel settings saved, but the redeploy is waiting (the lead's authentication was needed). Its data must be re-checked with `migrate --update-changed` right before its switch.
