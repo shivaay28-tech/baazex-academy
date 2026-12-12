@@ -1,0 +1,14 @@
+# Files Vercel CLI must never upload (private settings, local copies, build output).
+.env
+.env.*
+!.env.example
+*.local
+.academy-copies
+node_modules
+dist
+dist-ssr
+logs
+*.log
+.vscode
+.idea
+tmp-*
